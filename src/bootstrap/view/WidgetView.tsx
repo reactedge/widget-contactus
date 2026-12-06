@@ -1,3 +1,4 @@
+import {ActivityContextProvider} from "../../activity/Context/ActivityContextProvider.tsx";
 import {readWidgetConfig} from "../config/Config.ts";
 import {SystemStateProvider} from "../../state/System/SystemStateProvider.tsx";
 import {WidgetContactus} from "../../components/WidgetContactus.tsx";
@@ -14,8 +15,12 @@ export const WidgetView = ({ contract, runtime, bootstrap }: Props) => {
 
     if (!config) return null;
 
-    return <SystemStateProvider config={config} >
-            <WidgetContactus config={config} bootstrap={bootstrap} />
-    </SystemStateProvider>
+    return (
+        <ActivityContextProvider>
+            <SystemStateProvider config={config}>
+                <WidgetContactus config={config} bootstrap={bootstrap} />
+            </SystemStateProvider>
+        </ActivityContextProvider>
+    );
 };
 
