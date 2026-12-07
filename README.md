@@ -1,0 +1,45 @@
+# Contactus widget
+
+The Contactus widget sends form submissions from the browser to an endpoint operated by the host application. The host validates the submission and accepts it for delivery.
+
+## Configure the endpoint
+
+Set `data.endpoint` in the widget contract to the URL that accepts submissions. A root-relative URL such as `/api/contact/send` resolves against the page hosting the widget. The bundled [default contract](public/default.json) uses `/wp-json/contact/v1/send`. Both paths use the same payload. For an endpoint on a different origin, configure it to allow the host page's origin and the JSON `POST` through CORS, including the `OPTIONS` preflight.
+
+Match the API's accepted field names and category values to `data.fields` and `data.categories` in the widget contract. The default form requires `name`, `email`, and `message`.
+
+## Request
+
+The widget sends `POST` with `Content-Type: application/json`. The JSON object contains all four properties below.
+
+| Property | Type | Value |
+| --- | --- | --- |
+| `fields` | `Record<string, string>` | Keys are the configured `data.fields[].name` values. Each value is a string. Blank fields are sent as `""`. |
+| `category` | `string` | The selected `data.categories[].value`, or `""` when no category is selected. |
+| `turnstileToken` | `string \| null` | The Cloudflare Turnstile token when enabled. The submit button waits for a token. With Turnstile disabled, the widget sends `null`. |
+| `origin` | `string` | The browser's `window.location.hostname`, such as `www.example.com`. It contains the page hostname only and is untrusted client input. |
+
+```json
+{
+  "fields": {
+    "name": "Jane Smith",
+    "email": "jane@example.com",
+    "message": "Do you offer evening lessons?"
+  },
+  "category": "availability",
+  "turnstileToken": "<token from Cloudflare Turnstile>",
+  "origin": "www.example.com"
+}
+```
+
+## Host validation and delivery
+
+- Validate the JSON shape, required fields, field values, and any selected category on the server using the form configuration the host serves.
+- For a Turnstile-protected form, set `integrations.cloudflare.siteKey` in the ReactEdge runtime configuration and include `id="contactus-turnstile"` on a container in the host page. Verify the submitted token server-side using Cloudflare Turnstile Siteverify and reject missing or invalid tokens. Keep the Turnstile secret and mail credentials on the server. An empty site key disables the browser challenge. Accept `null` only for a form the host intentionally leaves unprotected.
+- Send or queue the submission through the host's delivery integration before returning success. Use server-side configuration for routing and recipient selection.
+
+## Response
+
+Any `2xx` response displays the widget's success state. Return `204 No Content` after accepting the submission, or `202 Accepted` if it was queued. The widget ignores the response body and uses the HTTP status as confirmation that the host accepted the submission.
+
+Return a non-`2xx` status when the host cannot accept the submission. For example, use `400 Bad Request` for invalid input, `403 Forbidden` for rejected Turnstile verification, or `503 Service Unavailable` if delivery is temporarily unavailable. The widget enters its error state on a non-`2xx` response or a failed request. It does not read error messages from the response body.
