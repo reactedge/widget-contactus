@@ -23,14 +23,27 @@ if (
   throw new Error("ContactUs package assets do not match the release manifest");
 }
 
+// Keep the preview independent of the client entry and browser integrations.
+await build({
+  configFile: false,
+  publicDir: false,
+  build: {
+    outDir: out,
+    emptyOutDir: false,
+    lib: { entry: "api/ssr.tsx", formats: ["es"], fileName: () => "ssr.js" },
+    rollupOptions: { external: ["react", "react/jsx-runtime"] },
+  },
+});
+await copyFile("api/ssr.d.ts", out + "/ssr.d.ts");
+
 const metadata = {
   name: "@reactedge/contactus",
   version: pkg.version,
   description: "ReactEdge ContactUs for the Next.js adapter",
   repository: { type: "git", url: "git+https://github.com/reactedge/widget-contactus.git" },
   type: "module",
-  files: ["index.js", "widget-contactus.css"],
-  exports: { ".": "./index.js", "./styles.css": "./widget-contactus.css" },
+  files: ["ssr.js", "ssr.d.ts", "index.js", "widget-contactus.css"],
+  exports: { "./ssr": { types: "./ssr.d.ts", default: "./ssr.js" }, ".": "./index.js", "./styles.css": "./widget-contactus.css" },
   publishConfig: { access: "public" },
   peerDependencies: pkg.peerDependencies,
 };

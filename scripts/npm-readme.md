@@ -35,7 +35,11 @@ to create the tarball. The source project remains private.
 ## Forms and runtime
 
 Both `contactus` and `become_tutor` use the same bundle. Keep each form’s
-manifest and static preview in the host store. The package is client-only.
+manifest and static preview in the host store. The interactive entry is client-only.
 Use the adapter ContactUs component for the Turnstile target and pass the
 Cloudflare site key through the existing runtime. The host contact service
 must verify tokens server-side. Never include a secret in the frontend.
+
+## Server rendering
+
+Import `WidgetComponent` from `@reactedge/contactus/ssr` for initial HTML. See `ssr.d.ts` for props. This entry does not mount a React root or load external services. The preview keeps form controls disabled until the interactive form mounts.
