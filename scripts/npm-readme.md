@@ -43,3 +43,7 @@ must verify tokens server-side. Never include a secret in the frontend.
 ## Server rendering
 
 Import `WidgetComponent` from `@reactedge/contactus/ssr` for initial HTML. See `ssr.d.ts` for props. This entry does not mount a React root or load external services. The preview keeps form controls disabled until the interactive form mounts.
+
+## Typed imports
+
+Use the named `Widget` export from `@reactedge/contactus` for mounting and `WidgetComponent` from `@reactedge/contactus/ssr` for the preview. Both entries include TypeScript declarations. Build from the platform checkout with the shared npm package preset.
