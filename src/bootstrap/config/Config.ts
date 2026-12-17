@@ -62,7 +62,7 @@ export function readWidgetConfig(
 
 export function resolveConfig(
     widget: SchemaWidgetConfig,
-    runtime?: SchemaRuntimeConfig
+    runtime: SchemaRuntimeConfig
 ): WidgetConfig {
     return {
         ...widget.data,
@@ -70,7 +70,9 @@ export function resolveConfig(
         fields: widget.data.fields.map((field) => {
            return normalizeOptionalFields(field, ['type'])
         }),
-        integrations: runtime ? { cloudflareKey: runtime.integrations.cloudflare.siteKey } : {},
+        integrations: {
+            cloudflareKey: runtime.integrations?.cloudflare.siteKey
+        },
         translations: widget?.translations
     };
 }

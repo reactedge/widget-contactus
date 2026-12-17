@@ -1,7 +1,7 @@
 import type {WidgetConfig} from "../domain/contact.types.ts";
 
 type Props = {
-    config: WidgetConfig;
+    config: Pick<WidgetConfig, "title" | "intro">;
 };
 
 export function ContactHeader({
