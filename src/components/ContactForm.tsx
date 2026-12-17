@@ -16,7 +16,7 @@ type ContactFormActions = {
 type ContactFormProps = {
     config: WidgetConfig;
     state: ContactFormState;
-    actions?: ContactFormActions;
+    actions: ContactFormActions;
 };
 
 export function ContactForm({
@@ -25,24 +25,22 @@ export function ContactForm({
         actions,
     }: ContactFormProps) {
     const {values, category, disabled, status} = state;
-    const onChange = actions?.onChange;
-    const onCategoryChange = actions?.onCategoryChange;
-    const onSubmit = actions?.onSubmit;
+    const {onChange, onCategoryChange, onSubmit} = actions;
     return (
         <form
             className="contact"
-            onSubmit={onSubmit && ((e) => {
+            onSubmit={(e) => {
                 e.preventDefault();
                 onSubmit();
-            })}
+            }}
             data-contact-form
         >
-            {config.categories && (
+            {config.categories && onCategoryChange && (
                 <div className="contact__field">
                     <label>Reason</label>
                     <select
-                        disabled={!actions} value={actions ? category || "" : undefined}
-                        onChange={onCategoryChange && ((e) => onCategoryChange(e.target.value))}
+                        value={category || ""}
+                        onChange={(e) => onCategoryChange(e.target.value)}
                     >
                         <option value="">Select</option>
                         {config.categories.map((c) => (
@@ -60,20 +58,20 @@ export function ContactForm({
 
                     {field.type === "textarea" ? (
                         <textarea required={field.required}
-                            disabled={!actions} value={actions ? values[field.name] || "" : undefined}
-                            onChange={onChange && ((e) =>
+                            value={values[field.name] || ""}
+                            onChange={(e) =>
                                 onChange(field.name, e.target.value)
-                            )}
+                            }
                             data-field-name={field.name}
                             data-contact-field
                         />
                     ) : (
                         <input type={field.type || "text"}
                             required={field.required}
-                            disabled={!actions} value={actions ? values[field.name] || "" : undefined}
-                            onChange={onChange && ((e) =>
+                            value={values[field.name] || ""}
+                            onChange={(e) =>
                                 onChange(field.name, e.target.value)
-                            )}
+                            }
                             data-field-name={field.name}
                             data-contact-field
                         />
