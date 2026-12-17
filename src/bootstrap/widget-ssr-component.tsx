@@ -1,1 +1,1 @@
-export { WidgetComponent } from "../../api/ssr.tsx";
+export { WidgetComponent } from "./ssr/WidgetComponent.tsx";

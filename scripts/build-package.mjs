@@ -34,6 +34,7 @@ await build({
     rollupOptions: { external: ["react", "react/jsx-runtime"] },
   },
 });
+await copyFile("api/index.d.ts", out + "/index.d.ts");
 await copyFile("api/ssr.d.ts", out + "/ssr.d.ts");
 
 const metadata = {
@@ -42,8 +43,8 @@ const metadata = {
   description: "ReactEdge ContactUs for the Next.js adapter",
   repository: { type: "git", url: "git+https://github.com/reactedge/widget-contactus.git" },
   type: "module",
-  files: ["ssr.js", "ssr.d.ts", "index.js", "widget-contactus.css"],
-  exports: { "./ssr": { types: "./ssr.d.ts", default: "./ssr.js" }, ".": "./index.js", "./styles.css": "./widget-contactus.css" },
+  files: ["ssr.js", "ssr.d.ts", "index.js", "index.d.ts", "widget-contactus.css"],
+  exports: { "./ssr": { types: "./ssr.d.ts", default: "./ssr.js" }, ".": { types: "./index.d.ts", default: "./index.js" }, "./styles.css": "./widget-contactus.css" },
   publishConfig: { access: "public" },
   peerDependencies: pkg.peerDependencies,
 };
