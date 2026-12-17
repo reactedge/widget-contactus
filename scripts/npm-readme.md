@@ -28,7 +28,7 @@ adapter CSS publishing step and ContactUs component. Installation runs no script
 
 ## Building from the platform checkout
 
-From `widgets/contactus`, run `npm run test:package` to build in `dist/npm`
+Run `mise run widget-package -- contactus` from the platform root to build and check the package. Alternatively, from `widgets/contactus`, run `npm run test:package` to build in `dist/npm`
 and check the exports and npm file list. Run `npm pack ./dist/npm`
 to create the tarball. The source project remains private.
 

@@ -1,6 +1,6 @@
-import type { WidgetConfig } from "../../domain/contact.types.ts";
+import type { SchemaWidgetConfig } from "../config/ConfigSchema.ts";
 
-type Props = { config: Pick<WidgetConfig, "categories" | "fields"> };
+type Props = { config: Pick<SchemaWidgetConfig["data"], "categories" | "fields"> };
 
 export function StaticContactForm({ config }: Props) {
     return (

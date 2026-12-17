@@ -1,10 +1,10 @@
-import { resolveConfig, WIDGET_ID } from "../config/Config.ts";
+import { WIDGET_ID } from "../config/Config.ts";
 import { ContactHeader } from "../../components/ContactHeader.tsx";
 import { StaticContactForm } from "./StaticContactForm.tsx";
 import { parseConfig } from "../config/ConfigSchema.ts";
 
 export function WidgetComponent({ contract }: { contract: unknown }) {
-    const config = resolveConfig(parseConfig(contract));
+    const config = parseConfig(contract).data;
     return (
         <div className={`reactedge-${WIDGET_ID}`}>
             <ContactHeader config={config} />

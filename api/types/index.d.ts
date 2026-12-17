@@ -1,9 +1,9 @@
-export interface ContactUsOptions {
-    container: HTMLElement;
-    contract: unknown;
-    bootstrap?: unknown;
-    runtime: { integrations: { cloudflare: { siteKey: string } } };
-    hydrate?: boolean;
+export interface WidgetOptions {
+  container: HTMLElement;
+  contract: unknown;
+  bootstrap?: unknown;
+  runtime: unknown;
+  hydrate?: boolean;
 }
 
-export declare function Widget(options: ContactUsOptions): void;
+export declare function Widget(options: WidgetOptions): void;
