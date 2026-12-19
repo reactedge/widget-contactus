@@ -46,7 +46,7 @@ test.describe("ContactUs", () => {
         await expect(widget.locator('button[type="submit"][data-contact-submit]')).toBeVisible();
     });
 
-    test("The contact form mounts Turnstile in the host verification container", async ({page}) => {
+    test("Visitors can access the configured verification challenge on the contact form", async ({page}) => {
         test.skip(test.info().project.name !== "local", "Uses the local Turnstile fixture");
         await expect(page.locator("#contactus-turnstile")).toHaveText("Verification pending");
     });

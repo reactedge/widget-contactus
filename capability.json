@@ -1,12 +1,12 @@
 {
   "id": "contactus",
   "widget": "contactus",
-  "description": "Collects contact enquiries with configurable fields and Turnstile verification.",
+  "description": "Collects contact enquiries with configurable fields and visitor verification.",
   "useCases": [
     "The contact form displays its configured heading",
     "The contact form renders the configured fields and marks required inputs",
     "The contact form shows a submit button",
-    "The contact form mounts Turnstile in the host verification container",
+    "Visitors can access the configured verification challenge on the contact form",
     "The contact form accepts input but prevents submission while verification is pending",
     "Visitors can select an enquiry category on the contact form"
   ],
