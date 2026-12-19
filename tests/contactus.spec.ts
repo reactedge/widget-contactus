@@ -54,6 +54,10 @@ async function verify(page: Page, name = "callback", token = "verified") {
 
 async function fillForm(widget: Locator) {
     await widget.getByLabel("Reason").selectOption("change-02");
+    await fillFields(widget);
+}
+
+async function fillFields(widget: Locator) {
     await widget.getByLabel("Full name").fill(values.visitor);
     await widget.getByLabel("Reply address").fill(values.reply);
     await widget.getByLabel("Your question").fill(values.details);
@@ -132,14 +136,11 @@ test.describe("ContactUs", () => {
             test.skip(test.info().project.name !== "local", "Local fixtures only. Never submit to a deployed site.");
         });
 
-        test("Allow integrators to define custom enquiry categories with individual labels and values through the contract.", async ({page}) => {
+        test("Allow integrators to define custom enquiry categories with individual labels and values through the contract.", async () => {
             const reason = widget.getByRole("combobox", {name: "Reason"});
             for (const category of data.categories) {
                 await expect(reason.getByRole("option", {name: category.label})).toHaveAttribute("value", category.value);
             }
-            await omit(page, "categories");
-            await expect(widget.getByLabel("Full name")).toBeVisible();
-            await expect(reason).toHaveCount(0);
         });
 
         test("Allow visitors to select an enquiry reason from the configured categories when available.", async () => {
@@ -148,6 +149,19 @@ test.describe("ContactUs", () => {
                 await reason.selectOption({label: category.label});
                 await expect(reason).toHaveValue(category.value);
             }
+        });
+
+        test("Hide the enquiry reason selector and allow visitors to submit the contact form when categories are omitted from the contract.", async ({page}) => {
+            await omit(page, "categories");
+            await expect(widget.getByLabel("Full name")).toBeVisible();
+            await expect(widget.getByRole("combobox", {name: "Reason"})).toHaveCount(0);
+            await expect(widget.getByText("Reason", {exact: true})).toHaveCount(0);
+            await fillFields(widget);
+            await verify(page);
+            await submit.click();
+            await expect(widget.getByRole("heading", {name: "Thank you"})).toBeVisible();
+            expect(requests).toEqual([expect.objectContaining({fields: values, turnstileToken: "verified"})]);
+            expect((requests[0] as {category?: string}).category ?? "").toBe("");
         });
 
         test("Prevent form submission when a field marked as required in the contract is empty.", async ({page}) => {

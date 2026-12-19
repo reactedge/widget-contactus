@@ -8,6 +8,7 @@
     "Allow integrators to customise each form field independently through the contract, including its label, input type (text, email or multiline text) and required or optional status.",
     "Allow integrators to define custom enquiry categories with individual labels and values through the contract.",
     "Allow visitors to select an enquiry reason from the configured categories when available.",
+    "Hide the enquiry reason selector and allow visitors to submit the contact form when categories are omitted from the contract.",
     "Prevent form submission when a field marked as required in the contract is empty.",
     "Prevent form submission when a field configured as an email address contains an invalid email format.",
     "Activate Cloudflare Turnstile verification when the contact form is displayed.",
