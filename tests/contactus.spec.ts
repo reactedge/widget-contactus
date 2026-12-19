@@ -25,13 +25,13 @@ test.describe("ContactUs", () => {
         await expect(widget.locator("[data-contact-form]")).toBeVisible();
     });
 
-    test("renders the configured heading", async () => {
+    test("The contact form displays its configured heading", async () => {
         const heading = widget.locator("[data-contact-title]");
         await expect(heading).toBeVisible();
         await expect(heading).toHaveText(test.info().project.name === "local" ? contract.data.title : /\S/);
     });
 
-    test("renders configured fields and required attributes", async () => {
+    test("The contact form renders the configured fields and marks required inputs", async () => {
         const fields = widget.locator("[data-contact-field]");
         await expect(fields.first()).toBeVisible();
         if (test.info().project.name === "local") {
@@ -42,16 +42,16 @@ test.describe("ContactUs", () => {
         }
     });
 
-    test("renders a submit button", async () => {
+    test("The contact form shows a submit button", async () => {
         await expect(widget.locator('button[type="submit"][data-contact-submit]')).toBeVisible();
     });
 
-    test("mounts Turnstile in the host container", async ({page}) => {
+    test("The contact form mounts Turnstile in the host verification container", async ({page}) => {
         test.skip(test.info().project.name !== "local", "Uses the local Turnstile fixture");
         await expect(page.locator("#contactus-turnstile")).toHaveText("Verification pending");
     });
 
-    test("accepts input but keeps submission disabled while verification is pending", async () => {
+    test("The contact form accepts input but prevents submission while verification is pending", async () => {
         test.skip(test.info().project.name !== "local", "Uses the local Turnstile fixture");
         const submit = widget.locator("[data-contact-submit]");
         await expect(submit).toBeDisabled();
@@ -63,7 +63,7 @@ test.describe("ContactUs", () => {
         await expect(submit).toBeDisabled();
     });
 
-    test("allows selecting an enquiry category", async () => {
+    test("Visitors can select an enquiry category on the contact form", async () => {
         test.skip(test.info().project.name !== "local", "Uses the default enquiry categories");
         const reason = widget.getByRole("combobox");
         await reason.selectOption({label: "Request a quote"});
