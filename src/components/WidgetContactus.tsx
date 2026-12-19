@@ -1,12 +1,11 @@
-import {useContactController} from "../controller/useContactController.ts";
 import {useState} from "react";
+import {useContactController} from "../controller/useContactController.ts";
 import {SuccessForm} from "./SuccessForm.tsx";
 import {ContactForm} from "./ContactForm.tsx";
 import {Turnstile} from "../security/Turnstile.tsx";
 import type {WidgetConfig} from "../domain/contact.types.ts";
 import {useSystemState} from "../state/System/useSystemState.ts";
 import {ContactHeader} from "./ContactHeader.tsx";
-import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 
 type Props = {
     config: WidgetConfig;
@@ -14,53 +13,32 @@ type Props = {
 };
 
 export function WidgetContactus({ config }: Props) {
-    const { values, update, submit, status } =
-        useContactController(config.endpoint || '', config.fields);
-    const activity = useActivityContext()
-
+    const {values, update, submit, status} = useContactController(config.endpoint || "", config.fields);
     const [token, setToken] = useState<string | null>(null);
     const [category, setCategory] = useState("");
-    const { cloudflareKey, isTurnstileEnabled } = useSystemState()
+    const {cloudflareKey, isTurnstileEnabled} = useSystemState();
+    const enabled = isTurnstileEnabled();
+    const sending = status === "loading";
+    const disabled = sending || !enabled || !token;
 
-    const turnstileEnabled = isTurnstileEnabled();
-    const canSubmit =
-        status !== "loading" &&
-        (!turnstileEnabled || Boolean(token));
+    if (status === "success") return <SuccessForm />;
 
-    if (status === 'success') return <SuccessForm />
-
-    if (!turnstileEnabled) {
-        activity.log('form-ready', 'Turnstile Disabled',{
-            cloudflareKey
-        }, 'warn');
+    function sendEnquiry() {
+        if (disabled) return;
+        setToken(null);
+        void submit({category, turnstileToken: token, origin: window.location.hostname});
     }
-
-    activity.log('form-ready', 'Can submit',{
-        status,
-        turnstileEnabled,
-        token
-    });
 
     return (
         <>
             <ContactHeader config={config} />
-            {/* 1. The form */}
             <ContactForm
                 config={config}
-                state={{values, category, disabled: !canSubmit, status}}
-                actions={{
-                    onChange: update,
-                    onCategoryChange: setCategory,
-                    onSubmit: () => submit({
-                        category,
-                        turnstileToken: token,
-                        origin: window.location.hostname
-                    }),
-                }}
+                state={{values, category, disabled, status}}
+                actions={{onChange: update, onCategoryChange: setCategory, onSubmit: sendEnquiry}}
             />
-
-            {/* 2. The security gate */}
-            {turnstileEnabled && (
+            {!enabled && <p role="alert">Verification is unavailable. Please try again later.</p>}
+            {enabled && !sending && (
                 <Turnstile
                     siteKey={cloudflareKey}
                     containerId="contactus-turnstile"

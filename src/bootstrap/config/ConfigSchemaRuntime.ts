@@ -3,9 +3,9 @@ import { z } from 'zod';
 export const SchemaRuntimeConfig = z.object({
     integrations: z.object({
         cloudflare: z.object({
-            siteKey: z.string(),
-        }),
-    }),
+            siteKey: z.string().trim().default(""),
+        }).prefault({}),
+    }).prefault({}),
 });
 
 export type SchemaRuntimeConfig =

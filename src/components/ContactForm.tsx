@@ -1,3 +1,4 @@
+import {useId} from "react";
 import type {WidgetConfig} from "../domain/contact.types.ts";
 
 type ContactFormState = {
@@ -24,6 +25,7 @@ export function ContactForm({
         state,
         actions,
     }: ContactFormProps) {
+    const formId = useId();
     const {values, category, disabled, status} = state;
     const {onChange, onCategoryChange, onSubmit} = actions;
     return (
@@ -35,10 +37,10 @@ export function ContactForm({
             }}
             data-contact-form
         >
-            {config.categories && onCategoryChange && (
+            {!!config.categories?.length && onCategoryChange && (
                 <div className="contact__field">
-                    <label>Reason</label>
-                    <select
+                    <label htmlFor={`${formId}-reason`}>Reason</label>
+                    <select id={`${formId}-reason`}
                         value={category || ""}
                         onChange={(e) => onCategoryChange(e.target.value)}
                     >
@@ -54,10 +56,10 @@ export function ContactForm({
 
             {config.fields.map((field) => (
                 <div key={field.name} className="contact__field">
-                    <label>{field.label}</label>
+                    <label htmlFor={`${formId}-field-${field.name}`}>{field.label}</label>
 
                     {field.type === "textarea" ? (
-                        <textarea required={field.required}
+                        <textarea id={`${formId}-field-${field.name}`} required={field.required}
                             value={values[field.name] || ""}
                             onChange={(e) =>
                                 onChange(field.name, e.target.value)
@@ -66,7 +68,7 @@ export function ContactForm({
                             data-contact-field
                         />
                     ) : (
-                        <input type={field.type || "text"}
+                        <input id={`${formId}-field-${field.name}`} type={field.type || "text"}
                             required={field.required}
                             value={values[field.name] || ""}
                             onChange={(e) =>
@@ -79,6 +81,11 @@ export function ContactForm({
                 </div>
             ))}
 
+            {status === "error" && (
+                <p role="alert" className="contact__error">
+                    We couldn’t send your enquiry. Please complete verification and try again.
+                </p>
+            )}
             <button type="submit" disabled={disabled} data-contact-submit>
                 {status === "loading" ? "Sending…" : "Send"}
             </button>

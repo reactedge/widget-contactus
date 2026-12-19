@@ -12,8 +12,8 @@ export function ContactHeader({
 
     return (
         <header className="intro">
-            <h2 data-contact-title>{config.title}</h2>
-            <p>{config.intro}</p>
+            {config.title && <h2 data-contact-title>{config.title}</h2>}
+            {config.intro && <p>{config.intro}</p>}
         </header>
     );
 }
