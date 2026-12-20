@@ -21,11 +21,11 @@ export const ContactFieldSchema = z.object({
 }).strict();
 
 export const WidgetDataConfigSchema = z.object({
-    title: z.string(),
-    intro: z.string(),
+    title: z.string().default(""),
+    intro: z.string().default(""),
     endpoint: z.string(),
 
-    categories: z.array(ContactCategorySchema),
+    categories: z.array(ContactCategorySchema).default([]),
 
     fields: z.array(ContactFieldSchema)
 }).strict();

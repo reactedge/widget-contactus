@@ -6,7 +6,7 @@ export function StaticContactForm({ config }: Props) {
     return (
         <form className="contact" data-contact-form>
             <fieldset disabled>
-                {config.categories && (
+                {!!config.categories?.length && (
                     <label className="contact__field">
                         Reason
                         <select>
