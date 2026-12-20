@@ -43,13 +43,7 @@ export function useContactController(
                 }),
             });
 
-            if (!res.ok) {
-                activity.log('form-submit', 'Form Submit Error',{
-                    fields: values,
-                    ...extra,
-                }, 'error');
-                throw new Error();
-            }
+            if (!res.ok) throw new Error("Enquiry submission failed");
 
             setStatus("success");
         } catch {

@@ -1,7 +1,24 @@
 {
   "id": "contactus",
   "widget": "contactus",
-  "description": "",
+  "description": "Collect enquiries through a customisable contact form with configurable fields, enquiry categories, Cloudflare Turnstile verification and a configurable submission endpoint.",
+  "useCases": [
+    "Display the contact form title when provided in the contract.",
+    "Display the contact form introduction when provided in the contract.",
+    "Allow integrators to customise each form field independently through the contract, including its label, input type (text, email or multiline text) and required or optional status.",
+    "Allow integrators to define custom enquiry categories with individual labels and values through the contract.",
+    "Allow visitors to select an enquiry reason from the configured categories when available.",
+    "Hide the enquiry reason selector and allow visitors to submit the contact form when categories are omitted from the contract.",
+    "Prevent form submission when a field marked as required in the contract is empty.",
+    "Prevent form submission when a field configured as an email address contains an invalid email format.",
+    "Activate Cloudflare Turnstile verification when the contact form is displayed.",
+    "Allow visitors to complete the form while keeping submission disabled until Turnstile provides a verification token.",
+    "Disable submission when the Turnstile token expires or verification is unavailable.",
+    "Send the entered field values, selected enquiry category and Turnstile token to the endpoint defined in the contract.",
+    "Indicate that the enquiry is being submitted and disable the submit button until the request completes.",
+    "Display a confirmation message when the submission endpoint returns a successful response.",
+    "Display an error message when the submission fails and allow visitors to retry without losing their entered information."
+  ],
   "signals": {
     "consumes": [],
     "emits": []

@@ -1,47 +1,46 @@
-import { useEffect, useRef } from "react";
-import { ensureTurnstileLoaded } from "./turnstileService.ts";
-import {useActivityContext} from "../activity/Context/useActivityContext.ts";
+import {useEffect, useState} from "react";
+import {ensureTurnstileLoaded} from "./turnstileService.ts";
 
 type TurnstileProps = {
     siteKey: string;
     onToken: (token: string | null) => void;
-    containerId: string; // 👈 REQUIRED
+    containerId: string;
 };
 
-export function Turnstile({ siteKey, onToken, containerId }: TurnstileProps) {
-    const widgetId = useRef<string | null>(null);
-    const activity = useActivityContext()
+export function Turnstile({siteKey, onToken, containerId}: TurnstileProps) {
+    const [unavailable, setUnavailable] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
+        let widgetId: string | undefined;
 
+        function update(token: string | null, failed = false) {
+            if (cancelled) return;
+            onToken(token);
+            setUnavailable(failed);
+        }
+
+        update(null);
         ensureTurnstileLoaded().then(() => {
-            if (cancelled || !window.turnstile) return;
-
+            if (cancelled) return;
             const container = document.getElementById(containerId);
-
-            if (!container) {
-                activity.log('turnstile-load', `[turnstile] container #${containerId} not found`,{
-                    containerId,
-                    siteKey
-                });
+            if (!container || !window.turnstile) {
+                update(null, true);
                 return;
             }
-
-            widgetId.current = window.turnstile.render(container, {
+            widgetId = window.turnstile.render(container, {
                 sitekey: siteKey,
-                callback: onToken,
-                "expired-callback": () => onToken(null),
+                callback: token => update(token),
+                "expired-callback": () => update(null),
+                "error-callback": () => update(null, true),
             });
-        });
+        }).catch(() => update(null, true));
 
         return () => {
             cancelled = true;
-            if (widgetId.current && window.turnstile) {
-                window.turnstile.remove(widgetId.current);
-            }
+            if (widgetId) window.turnstile?.remove(widgetId);
         };
-    }, [siteKey, containerId, activity, onToken]);
+    }, [siteKey, containerId, onToken]);
 
-    return null;
+    return unavailable ? <p role="alert">Verification is unavailable. Please try again later.</p> : null;
 }
