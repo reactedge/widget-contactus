@@ -26,7 +26,7 @@ jobs:
           cd platform
           git sparse-checkout init --cone
           git sparse-checkout set packages/widget-build/shared-resources
-          git checkout --detach 'widget-build@1.0.0'
+          git checkout --detach '1c707063570343b2f579733f4b7b23c54f02fc36'
 
       - name: Isolate widget from platform npm workspace
         shell: bash
@@ -59,7 +59,6 @@ jobs:
       - name: Build with existing Vite manifest plugin
         working-directory: platform/widgets/contactus
         run: |
-          mkdir -p ../../workspace/release/source/contactus
           npm run build
 
       - name: Verify emitted manifest and bundle
@@ -70,13 +69,13 @@ jobs:
           import { readFileSync, existsSync } from 'node:fs';
           import { createHash } from 'node:crypto';
           import { resolve, dirname } from 'node:path';
-          const dir = resolve('../../workspace/release/source/contactus');
+          const dir = resolve('../../workspace/default/release/source/contactus');
           const manifest = JSON.parse(readFileSync(resolve(dir, 'widget-contactus.manifest.json'), 'utf8'));
           if (manifest.widget !== 'contactus') throw new Error('Unexpected widget');
           const file = resolve(dir, manifest.filename);
           if (dirname(file) !== dir || !existsSync(file)) throw new Error('Missing or unsafe bundle filename');
-          const digest = createHash('sha256').update(readFileSync(file)).digest('base64url');
-          if (digest !== manifest.hash) throw new Error('Manifest hash does not match emitted bundle');
+          const digest = createHash('sha256').update(readFileSync(file)).digest('base64');
+          if (`sha256-${digest}` !== manifest.hash) throw new Error('Manifest hash does not match emitted bundle');
           if (manifest.cssFilename && !existsSync(resolve(dir, manifest.cssFilename))) {
             throw new Error('Manifest CSS file is missing');
           }
@@ -87,7 +86,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: widget-contactus-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
-          path: platform/workspace/release/source/contactus/
+          path: platform/workspace/default/release/source/contactus/
           if-no-files-found: error
 
       - name: Publish immutable tag release assets
@@ -98,7 +97,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "${GITHUB_REF_NAME}" platform/workspace/release/source/contactus/* \
+          gh release create "${GITHUB_REF_NAME}" platform/workspace/default/release/source/contactus/* \
             --title "CONTACTUS ${GITHUB_REF_NAME}" \
             --generate-notes \
             --verify-tag
