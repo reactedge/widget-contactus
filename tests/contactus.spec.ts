@@ -150,6 +150,7 @@ test.describe("ContactUs", () => {
                 Reason: "Motif",
                 Select: "Sélectionnez",
                 Send: "Envoyer",
+                "Verification is unavailable. Please try again later.": "La vérification est indisponible.",
             };
             await page.route("**/default.json", route => route.fulfill({json: {...contract, data, translations}}));
             await page.reload();
@@ -160,6 +161,9 @@ test.describe("ContactUs", () => {
             const reason = widget.getByRole("combobox", {name: "Motif"});
             await expect(reason.locator("option")).toHaveText(["Sélectionnez", "Réserver une visite", "Change a booking"]);
             await expect(submit).toHaveText("Envoyer");
+            await verify(page, "error-callback");
+            await expect(widget.getByRole("alert")).toHaveText("La vérification est indisponible.");
+            await expect(submit).toBeDisabled();
         });
 
         test("Allow integrators to define custom enquiry categories with individual labels and values through the contract.", async () => {

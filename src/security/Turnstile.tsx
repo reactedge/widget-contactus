@@ -2,12 +2,13 @@ import {useEffect, useState} from "react";
 import {ensureTurnstileLoaded} from "./turnstileService.ts";
 
 type TurnstileProps = {
+    unavailableMessage: string;
     siteKey: string;
     onToken: (token: string | null) => void;
     containerId: string;
 };
 
-export function Turnstile({siteKey, onToken, containerId}: TurnstileProps) {
+export function Turnstile({siteKey, onToken, containerId, unavailableMessage}: TurnstileProps) {
     const [unavailable, setUnavailable] = useState(false);
 
     useEffect(() => {
@@ -42,5 +43,5 @@ export function Turnstile({siteKey, onToken, containerId}: TurnstileProps) {
         };
     }, [siteKey, containerId, onToken]);
 
-    return unavailable ? <p role="alert">Verification is unavailable. Please try again later.</p> : null;
+    return unavailable ? <p role="alert">{unavailableMessage}</p> : null;
 }

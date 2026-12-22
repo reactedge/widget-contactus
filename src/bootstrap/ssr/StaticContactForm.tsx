@@ -1,25 +1,26 @@
+import type {Translator} from "../../lib/translate.ts";
 import type { SchemaWidgetConfig } from "../config/ConfigSchema.ts";
 
-type Props = { config: Pick<SchemaWidgetConfig["data"], "categories" | "fields"> };
+type Props = { t: Translator; config: Pick<SchemaWidgetConfig["data"], "categories" | "fields"> };
 
-export function StaticContactForm({ config }: Props) {
+export function StaticContactForm({ config, t }: Props) {
     return (
         <form className="contact" data-contact-form>
             <fieldset disabled>
                 {!!config.categories?.length && (
                     <label className="contact__field">
-                        Reason
+                        {t("Reason")}
                         <select>
-                            <option value="">Select</option>
+                            <option value="">{t("Select")}</option>
                             {config.categories.map(({ value, label }) => (
-                                <option key={value} value={value}>{label}</option>
+                                <option key={value} value={value}>{t(label)}</option>
                             ))}
                         </select>
                     </label>
                 )}
                 {config.fields.map(({ name, label, type, required }) => (
                     <label key={name} className="contact__field">
-                        {label}
+                        {t(label)}
                         {type === "textarea" ? (
                             <textarea required={required} data-field-name={name} data-contact-field />
                         ) : (
@@ -27,7 +28,7 @@ export function StaticContactForm({ config }: Props) {
                         )}
                     </label>
                 ))}
-                <button type="submit" disabled data-contact-submit>Send</button>
+                <button type="submit" disabled data-contact-submit>{t("Send")}</button>
             </fieldset>
         </form>
     );

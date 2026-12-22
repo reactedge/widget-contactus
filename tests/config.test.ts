@@ -46,3 +46,18 @@ test("SSR and npm preview render the same disabled form without runtime", () => 
     assert.match(html, /<fieldset disabled/);
     assert.doesNotMatch(html, /test-key|Verification is unavailable|<script/);
 });
+
+test("SSR and npm preview translate form text and preserve untranslated labels and option values", () => {
+    const french = {
+        ...contract,
+        data: {...contract.data, title: "Contact us", categories: [{label: "Quote", value: "quote"}]},
+        translations: {"Contact us": "Contactez-nous", Quote: "Devis", Reason: "Motif", Send: "Envoyer"},
+    };
+    const html = renderHtml(french);
+    assert.equal(html, renderToString(createElement(WidgetComponent, {contract: french})));
+    assert.match(html, /Contactez-nous/);
+    assert.match(html, /Motif/);
+    assert.match(html, /<option value="quote">Devis<\/option>/);
+    assert.match(html, /Your email/);
+    assert.match(html, /Envoyer/);
+});

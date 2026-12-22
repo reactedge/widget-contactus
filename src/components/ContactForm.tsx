@@ -1,3 +1,4 @@
+import type {Translator} from "../lib/translate.ts";
 import {useId} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
@@ -15,13 +16,14 @@ type ContactFormActions = {
 };
 
 type ContactFormProps = {
+    t: Translator;
     config: WidgetViewConfig["data"];
     state: ContactFormState;
     actions: ContactFormActions;
 };
 
 export function ContactForm({
-        config,
+        config, t,
         state,
         actions,
     }: ContactFormProps) {
@@ -39,15 +41,15 @@ export function ContactForm({
         >
             {!!config.categories?.length && onCategoryChange && (
                 <div className="contact__field">
-                    <label htmlFor={`${formId}-reason`}>Reason</label>
+                    <label htmlFor={`${formId}-reason`}>{t("Reason")}</label>
                     <select id={`${formId}-reason`}
                         value={category || ""}
                         onChange={(e) => onCategoryChange(e.target.value)}
                     >
-                        <option value="">Select</option>
+                        <option value="">{t("Select")}</option>
                         {config.categories.map((c) => (
                             <option key={c.value} value={c.value}>
-                                {c.label}
+                                {t(c.label)}
                             </option>
                         ))}
                     </select>
@@ -56,7 +58,7 @@ export function ContactForm({
 
             {config.fields.map((field) => (
                 <div key={field.name} className="contact__field">
-                    <label htmlFor={`${formId}-field-${field.name}`}>{field.label}</label>
+                    <label htmlFor={`${formId}-field-${field.name}`}>{t(field.label)}</label>
 
                     {field.type === "textarea" ? (
                         <textarea id={`${formId}-field-${field.name}`} required={field.required}
@@ -83,11 +85,11 @@ export function ContactForm({
 
             {status === "error" && (
                 <p role="alert" className="contact__error">
-                    We couldn’t send your enquiry. Please complete verification and try again.
+                    {t("We couldn’t send your enquiry. Please complete verification and try again.")}
                 </p>
             )}
             <button type="submit" disabled={disabled} data-contact-submit>
-                {status === "loading" ? "Sending…" : "Send"}
+                {t(status === "loading" ? "Sending…" : "Send")}
             </button>
         </form>
     );

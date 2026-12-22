@@ -1,7 +1,8 @@
 import {useEffect, useState} from "react";
-import {readWidgetConfig} from "./config/Config.ts";
+import {createTranslator, verificationUnavailable} from "../lib/translate.ts";
+import {readPreviewConfig, readWidgetConfig} from "./config/Config.ts";
 import {VerificationConfigError} from "./config/ConfigSchemaRuntime.ts";
-import {StaticContact, WidgetView} from "./view/WidgetView.tsx";
+import {StaticContact} from "./view/WidgetView.tsx";
 import {WidgetContactus} from "../components/WidgetContactus.tsx";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 
@@ -25,10 +26,12 @@ export default function WidgetWrapper({contract, bootstrap, runtime}: Props) {
         config = readWidgetConfig(contract, runtime, bootstrap, activity);
     } catch (error) {
         if (!(error instanceof VerificationConfigError)) throw error;
+        const preview = readPreviewConfig(contract);
+        const t = createTranslator(preview.translations);
         return (
             <>
-                <WidgetView contract={contract} />
-                <p role="alert">Verification is unavailable. Please try again later.</p>
+                <StaticContact config={preview} />
+                <p role="alert">{t(verificationUnavailable)}</p>
             </>
         );
     }
