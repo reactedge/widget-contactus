@@ -1,7 +1,7 @@
-import type {WidgetConfig} from "../domain/contact.types.ts";
+import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
 type Props = {
-    config: Pick<WidgetConfig, "title" | "intro">;
+    config: Pick<WidgetViewConfig["data"], "title" | "intro">;
 };
 
 export function ContactHeader({

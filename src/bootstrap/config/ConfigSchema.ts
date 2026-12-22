@@ -31,7 +31,7 @@ export const WidgetDataConfigSchema = z.object({
 }).strict();
 
 export const WidgetIntegrationsSchema = z.object({
-    requires: z.array(IntegrationNameSchema)
+    requires: z.array(IntegrationNameSchema).min(1)
 }).strict();
 
 export const WidgetConfigSchema = z.object({
@@ -52,23 +52,4 @@ export function parseConfig(
     input: unknown
 ): SchemaWidgetConfig {
     return WidgetConfigSchema.parse(input);
-}
-
-export function normalizeOptionalFields<
-    T extends Record<string, unknown>,
-    K extends keyof T
->(
-    data: T,
-    optionalFields: K[]
-): Omit<T, K> {
-
-    const result = { ...data };
-
-    for (const field of optionalFields) {
-        if (result[field] === undefined) {
-            delete result[field];
-        }
-    }
-
-    return result;
 }

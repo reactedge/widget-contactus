@@ -1,5 +1,5 @@
 import {useId} from "react";
-import type {WidgetConfig} from "../domain/contact.types.ts";
+import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
 type ContactFormState = {
     values: Record<string, string>;
@@ -15,7 +15,7 @@ type ContactFormActions = {
 };
 
 type ContactFormProps = {
-    config: WidgetConfig;
+    config: WidgetViewConfig["data"];
     state: ContactFormState;
     actions: ContactFormActions;
 };

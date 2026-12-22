@@ -3,23 +3,19 @@ import {useContactController} from "../controller/useContactController.ts";
 import {SuccessForm} from "./SuccessForm.tsx";
 import {ContactForm} from "./ContactForm.tsx";
 import {Turnstile} from "../security/Turnstile.tsx";
-import type {WidgetConfig} from "../domain/contact.types.ts";
-import {useSystemState} from "../state/System/useSystemState.ts";
+import type {ResolvedWidgetConfig} from "../bootstrap/config/Config.ts";
 import {ContactHeader} from "./ContactHeader.tsx";
 
 type Props = {
-    config: WidgetConfig;
-    bootstrap?: unknown;
+    config: ResolvedWidgetConfig;
 };
 
 export function WidgetContactus({ config }: Props) {
-    const {values, update, submit, status} = useContactController(config.endpoint || "", config.fields);
+    const {values, update, submit, status} = useContactController(config.data.endpoint, config.data.fields);
     const [token, setToken] = useState<string | null>(null);
     const [category, setCategory] = useState("");
-    const {cloudflareKey, isTurnstileEnabled} = useSystemState();
-    const enabled = isTurnstileEnabled();
     const sending = status === "loading";
-    const disabled = sending || !enabled || !token;
+    const disabled = sending || !token;
 
     if (status === "success") return <SuccessForm />;
 
@@ -31,16 +27,15 @@ export function WidgetContactus({ config }: Props) {
 
     return (
         <>
-            <ContactHeader config={config} />
+            <ContactHeader config={config.data} />
             <ContactForm
-                config={config}
+                config={config.data}
                 state={{values, category, disabled, status}}
                 actions={{onChange: update, onCategoryChange: setCategory, onSubmit: sendEnquiry}}
             />
-            {!enabled && <p role="alert">Verification is unavailable. Please try again later.</p>}
-            {enabled && !sending && (
+            {!sending && (
                 <Turnstile
-                    siteKey={cloudflareKey}
+                    siteKey={config.integrations.cloudflare.siteKey}
                     containerId="contactus-turnstile"
                     onToken={setToken}
                 />

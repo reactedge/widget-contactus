@@ -1,15 +1,10 @@
-import { WIDGET_ID } from "../config/Config.ts";
-import { ContactHeader } from "../../components/ContactHeader.tsx";
-import { StaticContactForm } from "./StaticContactForm.tsx";
-import { parseConfig } from "../config/ConfigSchema.ts";
+import {WIDGET_ID} from "../config/Config.ts";
+import {WidgetView} from "../view/WidgetView.tsx";
 
-export function WidgetComponent({ contract }: { contract: unknown }) {
-    const config = parseConfig(contract).data;
+export function WidgetComponent({contract}: {contract: unknown}) {
     return (
         <div className={`reactedge-${WIDGET_ID}`}>
-            <ContactHeader config={config} />
-            <StaticContactForm config={config} />
-            <noscript>Enable JavaScript to complete verification and send your message.</noscript>
+            <WidgetView contract={contract} />
         </div>
     );
 }

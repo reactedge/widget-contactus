@@ -1,26 +1,17 @@
-import {ActivityContextProvider} from "../../activity/Context/ActivityContextProvider.tsx";
-import {readWidgetConfig} from "../config/Config.ts";
-import {SystemStateProvider} from "../../state/System/SystemStateProvider.tsx";
-import {WidgetContactus} from "../../components/WidgetContactus.tsx";
+import {readPreviewConfig, type WidgetViewConfig} from "../config/Config.ts";
+import {ContactHeader} from "../../components/ContactHeader.tsx";
+import {StaticContactForm} from "../ssr/StaticContactForm.tsx";
 
-type Props = {
-    contract: unknown;
-    runtime: unknown;
-    bootstrap: unknown;
-};
-
-export const WidgetView = ({ contract, runtime, bootstrap }: Props) => {
-
-    const config = readWidgetConfig(contract, runtime, bootstrap);
-
-    if (!config) return null;
-
+export function StaticContact({config}: {config: WidgetViewConfig}) {
     return (
-        <ActivityContextProvider>
-            <SystemStateProvider config={config}>
-                <WidgetContactus config={config} bootstrap={bootstrap} />
-            </SystemStateProvider>
-        </ActivityContextProvider>
+        <>
+            <ContactHeader config={config.data} />
+            <StaticContactForm config={config.data} />
+            <noscript>Enable JavaScript to complete verification and send your message.</noscript>
+        </>
     );
-};
+}
 
+export function WidgetView({contract}: {contract: unknown}) {
+    return <StaticContact config={readPreviewConfig(contract)} />;
+}

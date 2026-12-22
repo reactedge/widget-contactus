@@ -1,36 +1,37 @@
-import {readWidgetConfig} from "./config/Config.ts";
 import {useEffect, useState} from "react";
-import {SystemStateProvider} from "../state/System/SystemStateProvider.tsx";
-import {SpinnerOverlay} from "../components/global/SpinnerOverlay.tsx";
+import {readWidgetConfig} from "./config/Config.ts";
+import {VerificationConfigError} from "./config/ConfigSchemaRuntime.ts";
+import {StaticContact, WidgetView} from "./view/WidgetView.tsx";
 import {WidgetContactus} from "../components/WidgetContactus.tsx";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 
 type Props = {
-    contract: unknown,
-    bootstrap: unknown,
+    contract: unknown;
+    bootstrap: unknown;
     runtime: unknown;
-}
+};
 
 export default function WidgetWrapper({contract, bootstrap, runtime}: Props) {
-    const activity = useActivityContext()
+    const activity = useActivityContext();
     const [bootReady, setBootReady] = useState(false);
-    const config = readWidgetConfig(contract, runtime, bootstrap, activity);
 
     useEffect(() => {
-        if (!config) return;
+        const frame = requestAnimationFrame(() => setBootReady(true));
+        return () => cancelAnimationFrame(frame);
+    }, []);
 
-        // delay first meaningful render
-        requestAnimationFrame(() => {
-            setBootReady(true);
-        });
-    }, [config]);
+    let config;
+    try {
+        config = readWidgetConfig(contract, runtime, bootstrap, activity);
+    } catch (error) {
+        if (!(error instanceof VerificationConfigError)) throw error;
+        return (
+            <>
+                <WidgetView contract={contract} />
+                <p role="alert">Verification is unavailable. Please try again later.</p>
+            </>
+        );
+    }
 
-    if (!config) return null;
-
-    return <SystemStateProvider config={config}>
-                {!bootReady
-                    ? <SpinnerOverlay/>
-                    : <WidgetContactus config={config} />
-                }
-    </SystemStateProvider>
+    return bootReady ? <WidgetContactus config={config} /> : <StaticContact config={config} />;
 }
