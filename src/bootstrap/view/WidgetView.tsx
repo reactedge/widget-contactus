@@ -1,26 +1,25 @@
-import {ActivityContextProvider} from "../../activity/Context/ActivityContextProvider.tsx";
-import {readWidgetConfig} from "../config/Config.ts";
-import {SystemStateProvider} from "../../state/System/SystemStateProvider.tsx";
-import {WidgetContactus} from "../../components/WidgetContactus.tsx";
+import {TranslationStateProvider} from "../../state/Translation/TranslationStateProvider.tsx";
+import {useTranslationState} from "../../state/Translation/useTranslationState.ts";
+import {readPreviewConfig, type WidgetViewConfig} from "../config/Config.ts";
+import {ContactHeader} from "../../components/ContactHeader.tsx";
+import {StaticContactForm} from "../ssr/StaticContactForm.tsx";
 
-type Props = {
-    contract: unknown;
-    runtime: unknown;
-    bootstrap: unknown;
-};
-
-export const WidgetView = ({ contract, runtime, bootstrap }: Props) => {
-
-    const config = readWidgetConfig(contract, runtime, bootstrap);
-
-    if (!config) return null;
-
+export function StaticContact({config}: {config: WidgetViewConfig}) {
+    const {t} = useTranslationState();
     return (
-        <ActivityContextProvider>
-            <SystemStateProvider config={config}>
-                <WidgetContactus config={config} bootstrap={bootstrap} />
-            </SystemStateProvider>
-        </ActivityContextProvider>
+        <>
+            <ContactHeader config={config.data} />
+            <StaticContactForm config={config.data} />
+            <noscript>{t("Enable JavaScript to complete verification and send your message.")}</noscript>
+        </>
     );
-};
+}
 
+export function WidgetView({contract}: {contract: unknown}) {
+    const config = readPreviewConfig(contract);
+    return (
+        <TranslationStateProvider translations={config.translations}>
+            <StaticContact config={config} />
+        </TranslationStateProvider>
+    );
+}

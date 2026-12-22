@@ -1,6 +1,6 @@
 import { WIDGET_ID } from "../config/Config.ts";
 import fs from 'node:fs/promises';
-import type { ReactEdgeRuntimeConfig } from "../../domain/contact.types.ts";
+import type {SchemaRuntimeConfig as ReactEdgeRuntimeConfig} from "../config/ConfigSchemaRuntime.ts";
 
 export async function loadRuntime(): Promise<ReactEdgeRuntimeConfig> {
     const path =

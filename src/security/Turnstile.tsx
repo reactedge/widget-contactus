@@ -1,3 +1,4 @@
+import {VerificationUnavailable} from "./VerificationUnavailable.tsx";
 import {useEffect, useState} from "react";
 import {ensureTurnstileLoaded} from "./turnstileService.ts";
 
@@ -42,5 +43,5 @@ export function Turnstile({siteKey, onToken, containerId}: TurnstileProps) {
         };
     }, [siteKey, containerId, onToken]);
 
-    return unavailable ? <p role="alert">Verification is unavailable. Please try again later.</p> : null;
+    return unavailable ? <VerificationUnavailable /> : null;
 }

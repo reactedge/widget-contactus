@@ -1,19 +1,18 @@
-import type {WidgetConfig} from "../domain/contact.types.ts";
+import {useTranslationState} from "../state/Translation/useTranslationState.ts";
+import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
 type Props = {
-    config: Pick<WidgetConfig, "title" | "intro">;
+    config: Pick<WidgetViewConfig["data"], "title" | "intro">;
 };
 
-export function ContactHeader({
-        config,
-    }: Props) {
-
+export function ContactHeader({config}: Props) {
+    const {t} = useTranslationState();
     if (!config.title && !config.intro) return null;
 
     return (
         <header className="intro">
-            {config.title && <h2 data-contact-title>{config.title}</h2>}
-            {config.intro && <p>{config.intro}</p>}
+            {config.title && <h2 data-contact-title>{t(config.title)}</h2>}
+            {config.intro && <p>{t(config.intro)}</p>}
         </header>
     );
 }

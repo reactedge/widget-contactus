@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "build:package": "node ../../packages/widget-build/shared-resources/widget-preset/packageWidget.mjs",
+    "test": "TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test tests/config.test.ts",
     "test:package": "npm run build:package && node scripts/test-package.mjs"
   },
   "dependencies": {
