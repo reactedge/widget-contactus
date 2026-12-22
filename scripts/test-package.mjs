@@ -27,3 +27,11 @@ assert.match(html, /<input[^>]*required[^>]*data-field-name="email"/);
 assert.match(html, /<textarea[^>]*data-field-name="message"/);
 assert.match(html, /<button[^>]*disabled[^>]*data-contact-submit/);
 assert.match(html, /<noscript>/);
+
+const translated = renderToStaticMarkup(createElement(Preview, {
+  contract: {...contract, translations: {Contact: "Contactez-nous", Lessons: "Cours", Send: "Envoyer"}},
+}));
+assert.match(translated, /Contactez-nous/);
+assert.match(translated, /<option value="lessons">Cours<\/option>/);
+assert.match(translated, /Envoyer/);
+assert.match(translated, /Hello/);

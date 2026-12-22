@@ -1,6 +1,7 @@
-import type {Translator} from "../lib/translate.ts";
+import {useTranslationState} from "../state/Translation/useTranslationState.ts";
 
-export function SuccessForm({t}: {t: Translator}) {
+export function SuccessForm() {
+    const {t} = useTranslationState();
     return (
         <div className="contact contact--success">
             <h2 className="contact__title">{t("Thank you")}</h2>

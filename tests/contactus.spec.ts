@@ -17,6 +17,16 @@ const data = {
     ],
 };
 const values = {visitor: "Sam Lee", reply: "sam@example.org", details: "First line\nSecond line"};
+const formTranslations = {
+    "Ask our team": "Contactez notre équipe",
+    "Tell us how we can help.": "Comment pouvons-nous vous aider ?",
+    "Full name": "Nom complet",
+    "Book a visit": "Réserver une visite",
+    Reason: "Motif",
+    Select: "Sélectionnez",
+    Send: "Envoyer",
+    "Verification is unavailable. Please try again later.": "La vérification est indisponible.",
+};
 const challenge = "#contactus-turnstile";
 const script = "https://challenges.cloudflare.com/turnstile/**";
 
@@ -66,6 +76,22 @@ async function fillFields(widget: Locator) {
     await widget.getByLabel("Full name").fill(values.visitor);
     await widget.getByLabel("Reply address").fill(values.reply);
     await widget.getByLabel("Your question").fill(values.details);
+}
+
+async function submitWhilePending(page: Page, submit: Locator, label: string) {
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/test/enquiries", async route => {
+        await pending;
+        await route.fulfill({json: {success: true}});
+    });
+    await submit.click();
+    try {
+        await expect(submit).toHaveText(label);
+        await expect(submit).toBeDisabled();
+    } finally {
+        release();
+    }
 }
 
 async function omit(page: Page, key: "title" | "intro" | "categories") {
@@ -142,17 +168,7 @@ test.describe("ContactUs", () => {
         });
 
         test("Display the contact form heading, introduction, labels, options and submit button in the translations supplied by the contract.", async ({page}) => {
-            const translations = {
-                "Ask our team": "Contactez notre équipe",
-                "Tell us how we can help.": "Comment pouvons-nous vous aider ?",
-                "Full name": "Nom complet",
-                "Book a visit": "Réserver une visite",
-                Reason: "Motif",
-                Select: "Sélectionnez",
-                Send: "Envoyer",
-                "Verification is unavailable. Please try again later.": "La vérification est indisponible.",
-            };
-            await page.route("**/default.json", route => route.fulfill({json: {...contract, data, translations}}));
+            await page.route("**/default.json", route => route.fulfill({json: {...contract, data, translations: formTranslations}}));
             await page.reload();
             await expect(page.locator(challenge)).toHaveText("test-site-key");
             await expect(widget.locator("[data-contact-title]")).toHaveText("Contactez notre équipe");
@@ -164,6 +180,36 @@ test.describe("ContactUs", () => {
             await verify(page, "error-callback");
             await expect(widget.getByRole("alert")).toHaveText("La vérification est indisponible.");
             await expect(submit).toBeDisabled();
+
+            await page.route("**/reactedge-runtime.json", route => route.fulfill({json: {integrations: {}}}));
+            await page.reload();
+            await expect(widget.getByRole("alert")).toHaveText("La vérification est indisponible.");
+            await expect(widget.getByRole("button", {name: "Envoyer"})).toBeDisabled();
+        });
+
+        test("Display translated submission progress, error and confirmation messages without changing the enquiry data.", async ({page}) => {
+            const translations = {
+                "Book a visit": "Réserver une visite",
+                "Sending…": "Envoi en cours…",
+                "We couldn’t send your enquiry. Please complete verification and try again.": "Échec de l’envoi.",
+                "Thank you": "Merci",
+                "Your message has been sent. We’ll get back to you shortly.": "Votre message a été envoyé.",
+            };
+            await page.route("**/default.json", route => route.fulfill({json: {...contract, data, translations}}));
+            await page.route("**/test/enquiries", route => route.fulfill({status: 503}), {times: 1});
+            await page.reload();
+            await verify(page);
+            await widget.getByLabel("Reason").selectOption({label: "Réserver une visite"});
+            await fillFields(widget);
+            await submit.click();
+            await expect(widget.getByRole("alert")).toHaveText("Échec de l’envoi.");
+            await verify(page, "callback", "fresh-token");
+            await submitWhilePending(page, submit, "Envoi en cours…");
+            await expect(widget.getByRole("heading", {name: "Merci"})).toBeVisible();
+            await expect(widget.getByText("Votre message a été envoyé.")).toBeVisible();
+            expect(requests).toEqual(["verified", "fresh-token"].map(turnstileToken => ({
+                fields: values, category: "visit-01", turnstileToken, origin: new URL(page.url()).hostname,
+            })));
         });
 
         test("Allow integrators to define custom enquiry categories with individual labels and values through the contract.", async () => {
@@ -264,21 +310,9 @@ test.describe("ContactUs", () => {
         });
 
         test("Indicate that the enquiry is being submitted and disable the submit button until the request completes.", async ({page}) => {
-            let release!: () => void;
-            const pending = new Promise<void>(resolve => { release = resolve; });
-            await page.route("**/test/enquiries", async route => {
-                await pending;
-                await route.fulfill({json: {success: true}});
-            });
             await fillForm(widget);
             await verify(page);
-            await submit.click();
-            try {
-                await expect(submit).toHaveText("Sending…");
-                await expect(submit).toBeDisabled();
-            } finally {
-                release();
-            }
+            await submitWhilePending(page, submit, "Sending…");
             await expect(widget.getByText("Thank you")).toBeVisible();
             expect(requests).toHaveLength(1);
         });

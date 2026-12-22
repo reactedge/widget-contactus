@@ -1,4 +1,4 @@
-import type {Translator} from "../lib/translate.ts";
+import {useTranslationState} from "../state/Translation/useTranslationState.ts";
 import {useId} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
@@ -16,17 +16,17 @@ type ContactFormActions = {
 };
 
 type ContactFormProps = {
-    t: Translator;
     config: WidgetViewConfig["data"];
     state: ContactFormState;
     actions: ContactFormActions;
 };
 
 export function ContactForm({
-        config, t,
+        config,
         state,
         actions,
     }: ContactFormProps) {
+    const {t} = useTranslationState();
     const formId = useId();
     const {values, category, disabled, status} = state;
     const {onChange, onCategoryChange, onSubmit} = actions;

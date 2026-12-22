@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react";
-import {createTranslator, verificationUnavailable} from "../lib/translate.ts";
+import {TranslationStateProvider} from "../state/Translation/TranslationStateProvider.tsx";
+import {VerificationUnavailable} from "../security/VerificationUnavailable.tsx";
 import {readPreviewConfig, readWidgetConfig} from "./config/Config.ts";
 import {VerificationConfigError} from "./config/ConfigSchemaRuntime.ts";
 import {StaticContact} from "./view/WidgetView.tsx";
@@ -26,15 +27,13 @@ export default function WidgetWrapper({contract, bootstrap, runtime}: Props) {
         config = readWidgetConfig(contract, runtime, bootstrap, activity);
     } catch (error) {
         if (!(error instanceof VerificationConfigError)) throw error;
-        const preview = readPreviewConfig(contract);
-        const t = createTranslator(preview.translations);
-        return (
-            <>
-                <StaticContact config={preview} />
-                <p role="alert">{t(verificationUnavailable)}</p>
-            </>
-        );
+        config = readPreviewConfig(contract);
     }
 
-    return bootReady ? <WidgetContactus config={config} /> : <StaticContact config={config} />;
+    return (
+        <TranslationStateProvider translations={config.translations}>
+            {bootReady && config.integrations ? <WidgetContactus config={config} /> : <StaticContact config={config} />}
+            {!config.integrations && <VerificationUnavailable />}
+        </TranslationStateProvider>
+    );
 }

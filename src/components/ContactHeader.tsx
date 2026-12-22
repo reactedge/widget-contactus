@@ -1,15 +1,12 @@
-import type {Translator} from "../lib/translate.ts";
+import {useTranslationState} from "../state/Translation/useTranslationState.ts";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
 type Props = {
-    t: Translator;
     config: Pick<WidgetViewConfig["data"], "title" | "intro">;
 };
 
-export function ContactHeader({
-        config, t,
-    }: Props) {
-
+export function ContactHeader({config}: Props) {
+    const {t} = useTranslationState();
     if (!config.title && !config.intro) return null;
 
     return (

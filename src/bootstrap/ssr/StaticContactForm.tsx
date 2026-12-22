@@ -1,9 +1,10 @@
-import type {Translator} from "../../lib/translate.ts";
+import {useTranslationState} from "../../state/Translation/useTranslationState.ts";
 import type { SchemaWidgetConfig } from "../config/ConfigSchema.ts";
 
-type Props = { t: Translator; config: Pick<SchemaWidgetConfig["data"], "categories" | "fields"> };
+type Props = { config: Pick<SchemaWidgetConfig["data"], "categories" | "fields"> };
 
-export function StaticContactForm({ config, t }: Props) {
+export function StaticContactForm({ config }: Props) {
+    const {t} = useTranslationState();
     return (
         <form className="contact" data-contact-form>
             <fieldset disabled>
