@@ -1,4 +1,3 @@
-import {useEffect, useState} from "react";
 import {TranslationStateProvider} from "../state/Translation/TranslationStateProvider.tsx";
 import {VerificationUnavailable} from "../security/VerificationUnavailable.tsx";
 import {readPreviewConfig, readWidgetConfig} from "./config/Config.ts";
@@ -15,12 +14,6 @@ type Props = {
 
 export default function WidgetWrapper({contract, bootstrap, runtime}: Props) {
     const activity = useActivityContext();
-    const [bootReady, setBootReady] = useState(false);
-
-    useEffect(() => {
-        const frame = requestAnimationFrame(() => setBootReady(true));
-        return () => cancelAnimationFrame(frame);
-    }, []);
 
     let config;
     try {
@@ -32,7 +25,7 @@ export default function WidgetWrapper({contract, bootstrap, runtime}: Props) {
 
     return (
         <TranslationStateProvider translations={config.translations}>
-            {bootReady && config.integrations ? <WidgetContactus config={config} /> : <StaticContact config={config} />}
+            {config.integrations ? <WidgetContactus config={config} /> : <StaticContact config={config} />}
             {!config.integrations && <VerificationUnavailable />}
         </TranslationStateProvider>
     );
