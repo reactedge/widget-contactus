@@ -5,6 +5,7 @@
   "useCases": [
     "Display the contact form title when provided in the contract.",
     "Display the contact form introduction when provided in the contract.",
+    "Display the contact form heading, introduction, labels, options and submit button in the translations supplied by the contract.",
     "Allow integrators to customise each form field independently through the contract, including its label, input type (text, email or multiline text) and required or optional status.",
     "Allow integrators to define custom enquiry categories with individual labels and values through the contract.",
     "Allow visitors to select an enquiry reason from the configured categories when available.",

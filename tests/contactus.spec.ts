@@ -1,6 +1,6 @@
 import {expect, test, type Locator, type Page} from "@playwright/test";
-import contract from "../public/default.json" with {type: "json"};
 
+const contract = {integration: {requires: ["cloudflare"]}};
 const endpoint = "/test/enquiries";
 const data = {
     title: "Ask our team",
@@ -19,6 +19,11 @@ const data = {
 const values = {visitor: "Sam Lee", reply: "sam@example.org", details: "First line\nSecond line"};
 const challenge = "#contactus-turnstile";
 const script = "https://challenges.cloudflare.com/turnstile/**";
+
+function isLocal() {
+    const {name, use} = test.info().project;
+    return name === "local" || (name === "" && use.baseURL === "http://localhost:5173");
+}
 
 async function installFixtures(page: Page) {
     await page.route("**/default.json", route => route.fulfill({json: {...contract, data}}));
@@ -75,9 +80,9 @@ test.describe("ContactUs", () => {
     let submit: Locator;
     let requests: unknown[];
 
-    test.beforeEach(async ({page}, info) => {
+    test.beforeEach(async ({page}) => {
         requests = [];
-        if (info.project.name === "local") {
+        if (isLocal()) {
             await installFixtures(page);
             page.on("request", request => {
                 if (request.method() === "POST" && new URL(request.url()).pathname === endpoint) {
@@ -94,7 +99,7 @@ test.describe("ContactUs", () => {
 
     test("Display the contact form title when provided in the contract.", async ({page}) => {
         const title = widget.locator("[data-contact-title]");
-        if (test.info().project.name !== "local") {
+        if (!isLocal()) {
             test.skip(!await title.count(), "No title configured");
             await expect(title).toHaveText(/\S/);
             return;
@@ -107,7 +112,7 @@ test.describe("ContactUs", () => {
 
     test("Display the contact form introduction when provided in the contract.", async ({page}) => {
         const intro = widget.locator("header.intro p");
-        if (test.info().project.name !== "local") {
+        if (!isLocal()) {
             test.skip(!await intro.count(), "No introduction configured");
             await expect(intro).toHaveText(/\S/);
             return;
@@ -121,7 +126,7 @@ test.describe("ContactUs", () => {
     test("Allow integrators to customise each form field independently through the contract, including its label, input type (text, email or multiline text) and required or optional status.", async () => {
         const fields = widget.locator("[data-contact-field]");
         await expect(fields.first()).toBeVisible();
-        if (test.info().project.name !== "local") return;
+        if (!isLocal()) return;
         await expect(fields).toHaveCount(data.fields.length);
         for (const field of data.fields) {
             const input = widget.getByLabel(field.label, {exact: true});
@@ -133,7 +138,28 @@ test.describe("ContactUs", () => {
 
     test.describe("Local verification and enquiry fixtures", () => {
         test.beforeEach(async () => {
-            test.skip(test.info().project.name !== "local", "Local fixtures only. Never submit to a deployed site.");
+            test.skip(!isLocal(), "Local fixtures only. Never submit to a deployed site.");
+        });
+
+        test("Display the contact form heading, introduction, labels, options and submit button in the translations supplied by the contract.", async ({page}) => {
+            const translations = {
+                "Ask our team": "Contactez notre équipe",
+                "Tell us how we can help.": "Comment pouvons-nous vous aider ?",
+                "Full name": "Nom complet",
+                "Book a visit": "Réserver une visite",
+                Reason: "Motif",
+                Select: "Sélectionnez",
+                Send: "Envoyer",
+            };
+            await page.route("**/default.json", route => route.fulfill({json: {...contract, data, translations}}));
+            await page.reload();
+            await expect(page.locator(challenge)).toHaveText("test-site-key");
+            await expect(widget.locator("[data-contact-title]")).toHaveText("Contactez notre équipe");
+            await expect(widget.locator("header.intro p")).toHaveText("Comment pouvons-nous vous aider ?");
+            await expect(widget.getByLabel("Nom complet")).toHaveAttribute("data-field-name", "visitor");
+            const reason = widget.getByRole("combobox", {name: "Motif"});
+            await expect(reason.locator("option")).toHaveText(["Sélectionnez", "Réserver une visite", "Change a booking"]);
+            await expect(submit).toHaveText("Envoyer");
         });
 
         test("Allow integrators to define custom enquiry categories with individual labels and values through the contract.", async () => {
