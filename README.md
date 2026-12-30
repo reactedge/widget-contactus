@@ -52,9 +52,21 @@ Return a non-`2xx` status when the host cannot accept the submission. For exampl
 
 ## Optional Grafana journey
 
-For a local Contact API with an empty service prefix, set `data.endpoint` to
-`http://127.0.0.1:8001/send/message`. Add the following entry alongside
-`cloudflare` in the runtime's `integrations` object.
+For a local Python Contact API with an empty service prefix, set `data.endpoint`
+to `http://127.0.0.1:8001/send/message`. If the service only handles enquiries,
+omit `integrations.contactusApi`. Even when the host sends `form-seen`, the
+widget then sends the original enquiry URL and body without analytics requests
+or tracking IDs.
+
+Contactus follows ListenIntent's JSON format and keeps the two services independent.
+The game's `/v1/listenintent/journey` route accepts only game events. Contactus
+never reads `listenintentApi`. Configure a separate receiver that accepts
+`form-visited`, `form-started` and `form-submitted`. It can have a different
+origin from the enquiry endpoint.
+
+For example, when the [Contact API journey route](https://github.com/reactedge/py-api-contact/blob/877868ecb18b32d9334b76b9b65ce7850ea0e015/JOURNEY.md)
+is available locally, add this entry alongside `cloudflare` in the runtime's
+`integrations` object.
 
 ```json
 {
@@ -90,7 +102,13 @@ The widget posts only `{event, correlationId, sequence}` to `integrations.contac
 
 The enquiry URL carries `correlationId` and `submissionId` as query parameters. An unchanged retry keeps both IDs. Count distinct journey IDs per step for the funnel so retries do not inflate conversion. Without consent, omit both IDs and send no journey events.
 
-In Grafana, filter exported OpenTelemetry span events by the five names above.
+Joining the five steps requires the enquiry service to associate the supplied
+IDs with its own traces. A service that generates an independent correlation ID
+can still process enquiries, but its receipt and acceptance events cannot be
+joined to the browser journey by that ID.
+
+With the Contact API journey route, filter exported OpenTelemetry span events
+in Grafana by the five names above.
 Group by `contact.journey.origin` and `contact.journey.id` across traces.
 Use `contact.journey.sequence` on browser events for ordering and
 `contact.submission.id` on submission spans to identify retries. Editing an
