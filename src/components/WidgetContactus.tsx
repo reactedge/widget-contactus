@@ -11,11 +11,10 @@ type Props = {
 };
 
 export function WidgetContactus({ config }: Props) {
-    const {values, update, submit, status, formRef, edit} = useContactController(
+    const {values, update, submit, status, formRef, category} = useContactController(
         config.data.endpoint, config.data.fields, config.integrations.contactusApi?.journeyUrl,
     );
     const [token, setToken] = useState<string | null>(null);
-    const [category, setCategory] = useState("");
     const sending = status === "loading";
     const disabled = sending || !token;
 
@@ -24,7 +23,7 @@ export function WidgetContactus({ config }: Props) {
     function sendEnquiry() {
         if (disabled) return;
         setToken(null);
-        void submit({category, turnstileToken: token, origin: window.location.hostname});
+        void submit({turnstileToken: token, origin: window.location.hostname});
     }
 
     return (
@@ -33,8 +32,8 @@ export function WidgetContactus({ config }: Props) {
             <ContactForm
                 config={config.data}
                 formRef={formRef}
-                state={{values, category, disabled, status}}
-                actions={{onEdit: edit, onChange: update, onCategoryChange: setCategory, onSubmit: sendEnquiry}}
+                state={{values, category: category.value, disabled, status}}
+                actions={{onChange: update, onCategoryChange: category.update, onSubmit: sendEnquiry}}
             />
             {!sending && (
                 <Turnstile

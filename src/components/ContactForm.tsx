@@ -10,7 +10,6 @@ type ContactFormState = {
 };
 
 type ContactFormActions = {
-    onEdit: () => void;
     onChange: (name: string, value: string) => void;
     onCategoryChange?: (value: string) => void;
     onSubmit: () => void;
@@ -36,7 +35,6 @@ export function ContactForm({
     return (
         <form
             ref={formRef}
-            onChange={actions.onEdit}
             className="contact"
             onSubmit={(e) => {
                 e.preventDefault();

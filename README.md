@@ -2,51 +2,6 @@
 
 The Contactus widget sends form submissions from the browser to an endpoint operated by the host application. The host validates the submission and accepts it for delivery.
 
-## Optional Grafana journey
-
-For a local Contact API with an empty service prefix, set `data.endpoint` to
-`http://127.0.0.1:8001/send/message`. Add the following entry alongside
-`cloudflare` in the runtime's `integrations` object.
-
-```json
-{
-  "contactusApi": {"journeyUrl": "http://127.0.0.1:8001/events/contact"}
-}
-```
-
-Allow the exact browser origin in the API consumer settings. For example, a widget
-at `http://localhost:5173` needs a `localhost` consumer with that origin and
-matching Turnstile settings. Use HTTPS in production or a root-relative path.
-
-After the interactive form mounts and the visitor grants analytics consent,
-dispatch this event on the widget host (the mount container for npm).
-
-```js
-document.querySelector("contactus-widget").dispatchEvent(new Event("form-seen"));
-```
-
-On consent withdrawal, reload or remount without sending the signal. Tracking
-requires a visible form, an endpoint and browser support for secure random UUIDs.
-Analytics requests run independently of enquiry delivery.
-
-| Grafana step | Source | When to count it |
-| --- | --- | --- |
-| `form-visited` | Widget | Once when the form is visible and the host has signalled analytics consent. |
-| `form-started` | Widget | Once on the first field edit or category change. Focus alone does not count. |
-| `form-submitted` | Widget | Each attempt to send an enquiry after form validation and Turnstile verification. |
-| `api-received` | Contact API | The API receives a tracked enquiry POST, before validation. |
-| `email-accepted` | Contact API | Brevo responds with HTTP 201 and the API records `contact.email.accepted`. Inbox delivery remains unknown. |
-
-With analytics consent, the host dispatches `form-seen` on the widget element. The widget posts only `{event, correlationId, sequence}` to `integrations.contactusApi.journeyUrl`. Sequence numbers start at 1. Keep field values, categories and verification tokens out of telemetry.
-
-The enquiry URL carries `correlationId` and `submissionId` as query parameters. An unchanged retry keeps both IDs. Count distinct journey IDs per step for the funnel so retries do not inflate conversion. Without consent, omit both IDs and send no journey events.
-
-In Grafana, filter exported OpenTelemetry span events by the five names above.
-Group by `contact.journey.origin` and `contact.journey.id` across traces.
-Use `contact.journey.sequence` on browser events for ordering and
-`contact.submission.id` on submission spans to identify retries. Editing an
-enquiry after an attempt gives the next attempt a fresh submission ID.
-
 ## Preview and browser configuration
 
 Declare `"integration": {"requires": ["cloudflare"]}` in the public contract. SSR and the npm preview render a disabled form from this contract alone.
@@ -94,3 +49,49 @@ The widget sends `POST` with `Content-Type: application/json`. The JSON object c
 Any `2xx` response displays the widget's success state. Return `204 No Content` after accepting the submission, or `202 Accepted` if it was queued. The widget ignores the response body and uses the HTTP status as confirmation that the host accepted the submission.
 
 Return a non-`2xx` status when the host cannot accept the submission. For example, use `400 Bad Request` for invalid input, `403 Forbidden` for rejected Turnstile verification, or `503 Service Unavailable` if delivery is temporarily unavailable. The widget enters its error state on a non-`2xx` response or a failed request. It does not read error messages from the response body.
+
+## Optional Grafana journey
+
+For a local Contact API with an empty service prefix, set `data.endpoint` to
+`http://127.0.0.1:8001/send/message`. Add the following entry alongside
+`cloudflare` in the runtime's `integrations` object.
+
+```json
+{
+  "contactusApi": {"journeyUrl": "http://127.0.0.1:8001/events/contact"}
+}
+```
+
+Allow the exact browser origin in the API consumer settings. For example, a widget
+at `http://localhost:5173` needs a `localhost` consumer with that origin and
+matching Turnstile settings. Use HTTPS in production or a root-relative path.
+
+The host determines visibility and checks analytics consent. Once the interactive
+form has mounted and both conditions hold, dispatch `form-seen` directly on the
+widget host (the mount container for npm).
+
+```js
+document.querySelector("contactus-widget").dispatchEvent(new Event("form-seen"));
+```
+
+The widget trusts the first host signal for each mount. Until then, edits and
+submissions work without tracking. On consent withdrawal, reload or remount
+without sending the signal. Analytics requests run independently of delivery.
+
+| Grafana step | Source | When to count it |
+| --- | --- | --- |
+| `form-visited` | Widget | Once on the first `form-seen` from the host. |
+| `form-started` | Widget | Once on the first field edit or category change. Focus alone does not count. |
+| `form-submitted` | Widget | Each attempt to send an enquiry after form validation and Turnstile verification. |
+| `api-received` | Contact API | The API receives a tracked enquiry POST, before validation. |
+| `email-accepted` | Contact API | Brevo responds with HTTP 201 and the API records `contact.email.accepted`. Inbox delivery remains unknown. |
+
+The widget posts only `{event, correlationId, sequence}` to `integrations.contactusApi.journeyUrl`. Sequence numbers start at 1. Keep field values, categories and verification tokens out of telemetry.
+
+The enquiry URL carries `correlationId` and `submissionId` as query parameters. An unchanged retry keeps both IDs. Count distinct journey IDs per step for the funnel so retries do not inflate conversion. Without consent, omit both IDs and send no journey events.
+
+In Grafana, filter exported OpenTelemetry span events by the five names above.
+Group by `contact.journey.origin` and `contact.journey.id` across traces.
+Use `contact.journey.sequence` on browser events for ordering and
+`contact.submission.id` on submission spans to identify retries. Editing an
+enquiry after an attempt gives the next attempt a fresh submission ID.
