@@ -348,10 +348,14 @@ test.describe("ContactUs", () => {
 });
 
 const journeyUrl = "https://analytics.example.test/events/contact";
+const listenintentApi = {
+    journeyUrl: "https://analytics.example.test/events/listening",
+    evaluateUrl: "https://analytics.example.test/evaluate",
+};
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type Milestone = {event: string; sequence: number; correlationId: string};
 
-async function openContactJourney(page: Page) {
+async function openContactJourney(page: Page, contactusApi: {journeyUrl: string} | null = {journeyUrl}) {
     const milestones: Milestone[] = [];
     const submissions: URLSearchParams[] = [];
     await installFixtures(page);
@@ -359,15 +363,17 @@ async function openContactJourney(page: Page) {
         json: {...contract, data: {...data, endpoint: endpoint + "?source=help"}},
     }));
     await page.route("**/reactedge-runtime.json", route => route.fulfill({
-        json: {integrations: {cloudflare: {siteKey: "test-site-key"}, contactusApi: {journeyUrl}}},
+        json: {integrations: {cloudflare: {siteKey: "test-site-key"}, listenintentApi, contactusApi: contactusApi ?? undefined}},
     }));
     await page.route(url => url.origin === new URL(journeyUrl).origin, route => route.fulfill({status: 204}));
     await page.route(url => url.pathname === endpoint, route => route.fulfill({json: {status: "ok"}}));
     page.on("request", request => {
-        if (request.method() !== "POST") return;
         const url = new URL(request.url());
+        // Both widgets share the mocked analytics origin. Contactus must only use its own endpoint.
+        if (url.origin === new URL(journeyUrl).origin) expect(url.href).toBe(journeyUrl);
+        if (request.method() !== "POST") return;
         if (url.origin === new URL(journeyUrl).origin) {
-            expect(url.href).toBe(journeyUrl);
+            expect(request.headers()["content-type"]).toContain("application/json");
             milestones.push(request.postDataJSON());
         }
         if (url.pathname === endpoint) {
@@ -516,5 +522,32 @@ test.describe("Contact form journey", () => {
         await sendEnquiry(page, journey);
         expectUntracked(journey);
         await expectMilestones(journey, "form-visited");
+    });
+});
+
+test.describe("Contact endpoint compatibility", () => {
+    test.beforeEach(() => {
+        test.skip(!isLocal(), "Use only mocked enquiry and journey endpoints.");
+    });
+
+    test("Send the enquiry without tracking when the contact journey endpoint is absent, even if another widget has a journey endpoint.", async ({page}) => {
+        const journey = await openContactJourney(page, null);
+        await journey.seen();
+        await sendEnquiry(page, journey);
+        expectUntracked(journey);
+        expect(journey.milestones).toEqual([]);
+    });
+
+    test("Send the enquiry once and show confirmation even when the contact journey endpoint fails.", async ({page}) => {
+        const journey = await openContactJourney(page);
+        await page.route(journeyUrl, route => route.abort());
+        await page.route(journeyUrl, route => route.fulfill({status: 422}), {times: 1});
+        await page.route(journeyUrl, route => route.fulfill({status: 404}), {times: 1});
+        await journey.seen();
+        await sendEnquiry(page, journey);
+        const correlationId = await expectMilestones(journey, "form-visited", "form-started", "form-submitted");
+        expect(journey.submissions.map(params => Object.fromEntries(params))).toEqual([
+            {source: "help", correlationId, submissionId: expect.stringMatching(uuid)},
+        ]);
     });
 });

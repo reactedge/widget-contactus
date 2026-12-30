@@ -24,6 +24,8 @@
     "Report form-started once on the first contact field edit or category change with analytics consent.",
     "Report form-submitted only when attempting to send a verified, valid enquiry with analytics consent.",
     "Associate the enquiry with its contact journey and submission ID without sending form data to analytics.",
+    "Send the enquiry without tracking when the contact journey endpoint is absent, even if another widget has a journey endpoint.",
+    "Send the enquiry once and show confirmation even when the contact journey endpoint fails.",
     "Keep the journey and submission IDs when retrying the same enquiry and report each send attempt.",
     "Leave api-received and email-accepted to the Contact API even when the widget receives a successful response.",
     "Allow enquiries without journey events or tracking IDs when analytics consent is withheld.",
