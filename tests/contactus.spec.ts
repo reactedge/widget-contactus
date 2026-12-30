@@ -416,19 +416,13 @@ test.describe("Contact form journey", () => {
         journey = await openContactJourney(page);
     });
 
-    test("Report form-visited once when the contact form is visible and the host signals analytics consent.", async () => {
+    test("Report form-visited once when the host confirms visibility and analytics consent through form-seen.", async () => {
         await journey.widget.evaluate(host => { host.style.display = "none"; });
         await expect(journey.form).toBeHidden();
         await journey.seen();
-        // Keep the form hidden through a paint so visibility observers have run.
-        await journey.form.evaluate(() => new Promise<void>(resolve => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }));
-        expect(journey.milestones).toEqual([]);
-        await journey.widget.evaluate(host => { host.style.removeProperty("display"); });
-        await expect(journey.form).toBeInViewport();
         await expectMilestones(journey, "form-visited");
         await journey.seen();
+        await journey.widget.evaluate(host => { host.style.removeProperty("display"); });
         await journey.widget.getByLabel("Full name").fill(values.visitor);
         await expectMilestones(journey, "form-visited", "form-started");
     });
@@ -509,6 +503,7 @@ test.describe("Contact form journey", () => {
     });
 
     test("Allow enquiries without journey events or tracking IDs when analytics consent is withheld.", async ({page}) => {
+        await journey.form.dispatchEvent("form-seen", {bubbles: true});
         await sendEnquiry(page, journey);
         expectUntracked(journey);
         expect(journey.milestones).toEqual([]);

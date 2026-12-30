@@ -1,4 +1,5 @@
-import { useState } from "react";
+import {useMemo, useState} from "react";
+import {createContactJourney} from "../state/ContactJourney/contactJourney.ts";
 import {buildInitialValues} from "../lib/form.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 
@@ -6,26 +7,28 @@ type ControllerStatus = "idle" | "loading" | "success" | "error";
 
 export function useContactController(
     endpoint: string,
-    fields: { name: string }[]
+    fields: { name: string }[],
+    journeyUrl: string | undefined,
 ) {
     const [values, setValues] = useState<Record<string, string>>(
         () => buildInitialValues(fields)
     );
-    const activity = useActivityContext()
-
+    const [category, setCategory] = useState("");
+    const activity = useActivityContext();
+    const journey = useMemo(() => createContactJourney(journeyUrl), [journeyUrl]);
     const [status, setStatus] = useState<ControllerStatus>("idle");
 
     const update = (name: string, value: string) => {
+        journey.edit();
         setValues((v) => ({
             ...v,
             [name]: value,
         }));
     };
 
-    const reset = () => {
-        activity.log('form-submit', 'Form Submit Reset',null);
-        setValues(buildInitialValues(fields));
-        setStatus("idle");
+    const updateCategory = (value: string) => {
+        journey.edit();
+        setCategory(value);
     };
 
     const submit = async (extra: Record<string, unknown> = {}) => {
@@ -34,11 +37,12 @@ export function useContactController(
         activity.log('submit', 'Submit Form');
 
         try {
-            const res = await fetch(endpoint, {
+            const res = await fetch(journey.submissionUrl(endpoint, document.baseURI), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     fields: values,
+                    category,
                     ...extra,
                 }),
             });
@@ -57,6 +61,7 @@ export function useContactController(
         update,
         submit,
         status,
-        reset,
+        formRef: journey.bind,
+        category: {value: category, update: updateCategory},
     };
 }
