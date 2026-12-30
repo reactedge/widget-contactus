@@ -2,6 +2,24 @@
 
 The Contactus widget sends form submissions from the browser to an endpoint operated by the host application. The host validates the submission and accepts it for delivery.
 
+## Proposed Grafana journey
+
+The browser tests specify the following journey. The widget does not yet publish these events.
+
+| Grafana step | Source | When to count it |
+| --- | --- | --- |
+| `form_visited` | Widget | Once when the form is visible and the host has signalled analytics consent. |
+| `form_started` | Widget | Once on the first field edit or category change. Focus alone does not count. |
+| `form_submitted` | Widget | Each attempt to send an enquiry after form validation and Turnstile verification. |
+| `api_received` | Contact API | The API receives the enquiry POST. Filter `contact.api.received` to the `contact.submit` operation to exclude preflight and health checks. |
+| `email_accepted` | Contact API | Brevo responds with HTTP 201 and the API records `contact.email.accepted`. Inbox delivery remains unknown. |
+
+With analytics consent, the host dispatches `form-seen` on the widget element. The widget posts only `{event, correlationId, sequence}` to `integrations.contactusApi.journeyUrl`. Sequence numbers start at 1. Keep field values, categories and verification tokens out of telemetry.
+
+The enquiry URL carries `correlationId` and `submissionId` as query parameters. An unchanged retry keeps both IDs. Count distinct journey IDs per step for the funnel so retries do not inflate conversion. Without consent, omit both IDs and send no journey events.
+
+The Contact API currently generates its own `correlation.id`. Joining browser and server events requires the API to associate the validated browser IDs with the submission trace. A browser success response alone cannot establish either server milestone.
+
 ## Preview and browser configuration
 
 Declare `"integration": {"requires": ["cloudflare"]}` in the public contract. SSR and the npm preview render a disabled form from this contract alone.
