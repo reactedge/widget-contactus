@@ -5,6 +5,7 @@ import {renderToString} from "react-dom/server";
 import {readPreviewConfig, readWidgetConfig} from "../src/bootstrap/config/Config.ts";
 import {VerificationConfigError} from "../src/bootstrap/config/ConfigSchemaRuntime.ts";
 import {renderHtml} from "../src/bootstrap/ssr/render.tsx";
+import {createContactJourney} from "../src/state/ContactJourney/contactJourney.ts";
 import {WidgetComponent} from "../src/bootstrap/ssr/WidgetComponent.tsx";
 
 const contract = {
@@ -60,4 +61,49 @@ test("SSR and npm preview translate form text and preserve untranslated labels a
     assert.match(html, /<option value="quote">Devis<\/option>/);
     assert.match(html, /Your email/);
     assert.match(html, /Envoyer/);
+});
+
+function withJourney(journeyUrl: unknown) {
+    return {integrations: {...runtime.integrations, contactusApi: {journeyUrl, ignored: true}}};
+}
+
+test("only browser configuration exposes the optional contact journey URL", () => {
+    for (const journeyUrl of ["/events/contact", "https://events.example.test/contact", "http://localhost:9000/events"]) {
+        const input = withJourney(` ${journeyUrl} `);
+        const config = readWidgetConfig(contract, input, null);
+        assert.deepEqual(config.integrations.contactusApi, {journeyUrl});
+        assert.equal(renderHtml(contract, input), renderHtml(contract));
+    }
+});
+
+test("unsafe or malformed analytics URLs disable tracking without preventing verification", () => {
+    const invalid = [42, "", "events", "//other.test", "/\\other.test", "file:///test", "https://user:pass@host", "/events?key=1"];
+    for (const url of invalid) {
+        const {integrations} = readWidgetConfig(contract, withJourney(url), null);
+        assert.equal(integrations.contactusApi, undefined);
+        assert.equal(integrations.cloudflare.siteKey, "test-key");
+    }
+});
+
+test("edits after a failed attempt renew only the submission ID even when telemetry is offline", async context => {
+    const post = context.mock.method(globalThis, "fetch", async () => { throw new Error("offline"); });
+    const journey = createContactJourney("/events");
+    const submit = () => journey.submissionUrl("/send?source=test", "https://form.example.test");
+    journey.edit();
+    assert.equal(submit(), "/send?source=test");
+    assert.equal(post.mock.callCount(), 0);
+
+    journey.visit();
+    journey.visit();
+    journey.edit();
+    const first = submit();
+    assert.equal(submit(), first);
+    journey.edit();
+    const next = new URL(submit()).searchParams;
+    const original = new URL(first).searchParams;
+    assert.ok(original.get("correlationId"));
+    assert.equal(next.get("correlationId"), original.get("correlationId"));
+    assert.notEqual(next.get("submissionId"), original.get("submissionId"));
+    assert.equal(next.get("source"), "test");
+    assert.equal(post.mock.callCount(), 5);
 });
