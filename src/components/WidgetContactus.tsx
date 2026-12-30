@@ -11,7 +11,9 @@ type Props = {
 };
 
 export function WidgetContactus({ config }: Props) {
-    const {values, update, submit, status} = useContactController(config.data.endpoint, config.data.fields);
+    const {values, update, submit, status, formRef, edit} = useContactController(
+        config.data.endpoint, config.data.fields, config.integrations.contactusApi?.journeyUrl,
+    );
     const [token, setToken] = useState<string | null>(null);
     const [category, setCategory] = useState("");
     const sending = status === "loading";
@@ -30,8 +32,9 @@ export function WidgetContactus({ config }: Props) {
             <ContactHeader config={config.data} />
             <ContactForm
                 config={config.data}
+                formRef={formRef}
                 state={{values, category, disabled, status}}
-                actions={{onChange: update, onCategoryChange: setCategory, onSubmit: sendEnquiry}}
+                actions={{onEdit: edit, onChange: update, onCategoryChange: setCategory, onSubmit: sendEnquiry}}
             />
             {!sending && (
                 <Turnstile

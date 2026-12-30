@@ -1,5 +1,5 @@
 import {useTranslationState} from "../state/Translation/useTranslationState.ts";
-import {useId} from "react";
+import {type Ref, useId} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
 type ContactFormState = {
@@ -10,18 +10,21 @@ type ContactFormState = {
 };
 
 type ContactFormActions = {
+    onEdit: () => void;
     onChange: (name: string, value: string) => void;
     onCategoryChange?: (value: string) => void;
     onSubmit: () => void;
 };
 
 type ContactFormProps = {
+    formRef: Ref<HTMLFormElement>;
     config: WidgetViewConfig["data"];
     state: ContactFormState;
     actions: ContactFormActions;
 };
 
 export function ContactForm({
+        formRef,
         config,
         state,
         actions,
@@ -32,6 +35,8 @@ export function ContactForm({
     const {onChange, onCategoryChange, onSubmit} = actions;
     return (
         <form
+            ref={formRef}
+            onChange={actions.onEdit}
             className="contact"
             onSubmit={(e) => {
                 e.preventDefault();
