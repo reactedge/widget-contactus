@@ -20,7 +20,7 @@
     "Indicate that the enquiry is being submitted and disable the submit button until the request completes.",
     "Display a confirmation message when the submission endpoint returns a successful response.",
     "Display an error message when the submission fails and allow visitors to retry without losing their entered information.",
-    "Report form-visited once when the contact form is visible and the host signals analytics consent.",
+    "Report form-visited once when the host confirms visibility and analytics consent through form-seen.",
     "Report form-started once on the first contact field edit or category change with analytics consent.",
     "Report form-submitted only when attempting to send a verified, valid enquiry with analytics consent.",
     "Associate the enquiry with its contact journey and submission ID without sending form data to analytics.",

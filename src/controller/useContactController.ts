@@ -1,6 +1,5 @@
-import {useCallback, useMemo, useState} from "react";
+import {useMemo, useState} from "react";
 import {createContactJourney} from "../state/ContactJourney/contactJourney.ts";
-import {observeContactForm} from "../state/ContactJourney/observeContactForm.ts";
 import {buildInitialValues} from "../lib/form.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 
@@ -14,20 +13,22 @@ export function useContactController(
     const [values, setValues] = useState<Record<string, string>>(
         () => buildInitialValues(fields)
     );
+    const [category, setCategory] = useState("");
     const activity = useActivityContext();
     const journey = useMemo(() => createContactJourney(journeyUrl), [journeyUrl]);
-    const formRef = useCallback((form: HTMLFormElement | null) => {
-        if (form && journeyUrl) return observeContactForm(form, journey.visit);
-        return undefined;
-    }, [journey, journeyUrl]);
-
     const [status, setStatus] = useState<ControllerStatus>("idle");
 
     const update = (name: string, value: string) => {
+        journey.edit();
         setValues((v) => ({
             ...v,
             [name]: value,
         }));
+    };
+
+    const updateCategory = (value: string) => {
+        journey.edit();
+        setCategory(value);
     };
 
     const submit = async (extra: Record<string, unknown> = {}) => {
@@ -41,6 +42,7 @@ export function useContactController(
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     fields: values,
+                    category,
                     ...extra,
                 }),
             });
@@ -59,7 +61,7 @@ export function useContactController(
         update,
         submit,
         status,
-        formRef,
-        edit: journey.edit,
+        formRef: journey.bind,
+        category: {value: category, update: updateCategory},
     };
 }

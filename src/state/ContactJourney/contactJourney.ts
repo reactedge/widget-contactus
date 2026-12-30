@@ -1,3 +1,5 @@
+import {WIDGET_ID} from "../../bootstrap/config/Config.ts";
+
 type Milestone = "form-visited" | "form-started" | "form-submitted";
 type JourneyEvent = {event: Milestone; correlationId: string; sequence: number};
 
@@ -31,6 +33,17 @@ export function createContactJourney(journeyUrl: string | undefined) {
         report("form-visited");
     }
 
+    function bind(form: HTMLFormElement | null) {
+        if (!form || !journeyUrl) return;
+        const host = form.closest(`.reactedge-${WIDGET_ID}`)?.parentElement;
+        if (!host) return;
+        const onSeen = (event: Event) => {
+            if (event.target === host) visit();
+        };
+        host.addEventListener("form-seen", onSeen);
+        return () => host.removeEventListener("form-seen", onSeen);
+    }
+
     function edit() {
         submissionId = undefined;
         if (!correlationId || started) return;
@@ -48,5 +61,5 @@ export function createContactJourney(journeyUrl: string | undefined) {
         return url.href;
     }
 
-    return {visit, edit, submissionUrl};
+    return {bind, visit, edit, submissionUrl};
 }
