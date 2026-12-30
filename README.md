@@ -8,11 +8,11 @@ The browser tests specify the following journey. The widget does not yet publish
 
 | Grafana step | Source | When to count it |
 | --- | --- | --- |
-| `form_visited` | Widget | Once when the form is visible and the host has signalled analytics consent. |
-| `form_started` | Widget | Once on the first field edit or category change. Focus alone does not count. |
-| `form_submitted` | Widget | Each attempt to send an enquiry after form validation and Turnstile verification. |
-| `api_received` | Contact API | The API receives the enquiry POST. Filter `contact.api.received` to the `contact.submit` operation to exclude preflight and health checks. |
-| `email_accepted` | Contact API | Brevo responds with HTTP 201 and the API records `contact.email.accepted`. Inbox delivery remains unknown. |
+| `form-visited` | Widget | Once when the form is visible and the host has signalled analytics consent. |
+| `form-started` | Widget | Once on the first field edit or category change. Focus alone does not count. |
+| `form-submitted` | Widget | Each attempt to send an enquiry after form validation and Turnstile verification. |
+| `api-received` | Contact API | The API receives the enquiry POST. Filter `contact.api.received` to the `contact.submit` operation to exclude preflight and health checks. |
+| `email-accepted` | Contact API | Brevo responds with HTTP 201 and the API records `contact.email.accepted`. Inbox delivery remains unknown. |
 
 With analytics consent, the host dispatches `form-seen` on the widget element. The widget posts only `{event, correlationId, sequence}` to `integrations.contactusApi.journeyUrl`. Sequence numbers start at 1. Keep field values, categories and verification tokens out of telemetry.
 
