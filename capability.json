@@ -33,7 +33,14 @@
     "consumes": [
       "form-seen"
     ],
-    "emits": []
+    "emits": [],
+    "journey": [
+      {"event": "form-visited", "source": "widget"},
+      {"event": "form-started", "source": "widget"},
+      {"event": "form-submitted", "source": "widget"},
+      {"event": "api-received", "source": "contact-api"},
+      {"event": "email-accepted", "source": "contact-api"}
+    ]
   },
   "runtime": {
     "rendering": [
