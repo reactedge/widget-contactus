@@ -67,13 +67,14 @@ test("SSR and npm preview translate form text and preserve untranslated labels a
 
 test("category matching uses the first decoded URL value and the configured option values", () => {
     const categories = [{label: "Sales", value: "sales & quotes"}, {label: "Help", value: "support"}];
-    const match = (search: string) => readCategory({search}, categories);
+    const match = (search: string) => readCategory(categories, search);
+    assert.equal(readCategory(categories), undefined);
     assert.equal(match("?ref=home&category=sales+%26+quotes&category=support"), "sales & quotes");
     assert.equal(match("?category=unknown&category=support"), undefined);
     assert.equal(match("?category=Help"), undefined);
     assert.equal(match("?category=SUPPORT"), undefined);
     assert.equal(match("?category="), undefined);
-    assert.equal(readCategory({search: "?category=support"}, readPreviewConfig(contract).data.categories), undefined);
+    assert.equal(readCategory(readPreviewConfig(contract).data.categories, "?category=support"), undefined);
 });
 
 test("the form-seen listener stops after cleanup", () => {

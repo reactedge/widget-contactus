@@ -1,7 +1,6 @@
 import {useCallback, useMemo, useState} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 import {createContactJourney} from "../state/ContactJourney/contactJourney.ts";
-import {readCategory} from "../services/categoryService.ts";
 import {bindContactEvents} from "../model/contactEventBinding.ts";
 import {buildInitialValues} from "../lib/form.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
@@ -9,14 +8,11 @@ import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 type ControllerStatus = "idle" | "loading" | "success" | "error";
 
 export function useContactController(
-    {endpoint, fields, categories}: WidgetViewConfig["data"],
+    {endpoint, fields}: WidgetViewConfig["data"],
     journeyUrl: string | undefined,
 ) {
     const [values, setValues] = useState<Record<string, string>>(
         () => buildInitialValues(fields)
-    );
-    const [category, setCategory] = useState(() =>
-        typeof window === "undefined" ? "" : readCategory(window.location, categories) ?? ""
     );
     const activity = useActivityContext();
     const journey = useMemo(() => createContactJourney(journeyUrl), [journeyUrl]);
@@ -28,16 +24,10 @@ export function useContactController(
     }, [journey]);
 
     const update = (name: string, value: string) => {
-        journey.edit();
         setValues((v) => ({
             ...v,
             [name]: value,
         }));
-    };
-
-    const updateCategory = (value: string) => {
-        journey.edit();
-        setCategory(value);
     };
 
     const submit = async (extra: Record<string, unknown> = {}) => {
@@ -51,7 +41,6 @@ export function useContactController(
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     fields: values,
-                    category,
                     ...extra,
                 }),
             });
@@ -71,6 +60,6 @@ export function useContactController(
         submit,
         status,
         formRef,
-        category: {value: category, update: updateCategory},
+        onEdit: journey.edit,
     };
 }

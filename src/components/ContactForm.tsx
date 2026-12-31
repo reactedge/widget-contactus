@@ -1,18 +1,18 @@
 import {useTranslationState} from "../state/Translation/useTranslationState.ts";
-import {type Ref, useId} from "react";
+import {type Ref, useId, useState} from "react";
+import {readCategory} from "../services/categoryService.ts";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 
 type ContactFormState = {
     values: Record<string, string>;
-    category?: string;
     disabled?: boolean;
     status?: "idle" | "loading" | "success" | "error";
 };
 
 type ContactFormActions = {
     onChange: (name: string, value: string) => void;
-    onCategoryChange?: (value: string) => void;
-    onSubmit: () => void;
+    onEdit: () => void;
+    onSubmit: (category: string) => void;
 };
 
 type ContactFormProps = {
@@ -30,25 +30,24 @@ export function ContactForm({
     }: ContactFormProps) {
     const {t} = useTranslationState();
     const formId = useId();
-    const {values, category, disabled, status} = state;
-    const {onChange, onCategoryChange, onSubmit} = actions;
+    const {values, disabled, status} = state;
+    const {onChange, onEdit, onSubmit} = actions;
+    const [initialCategory] = useState(() => readCategory(config.categories));
     return (
         <form
             ref={formRef}
             className="contact"
+            onChange={onEdit}
             onSubmit={(e) => {
                 e.preventDefault();
-                onSubmit();
+                onSubmit(String(new FormData(e.currentTarget).get("category") ?? ""));
             }}
             data-contact-form
         >
-            {!!config.categories?.length && onCategoryChange && (
+            {!!config.categories.length && (
                 <div className="contact__field">
                     <label htmlFor={`${formId}-reason`}>{t("Reason")}</label>
-                    <select id={`${formId}-reason`}
-                        value={category || ""}
-                        onChange={(e) => onCategoryChange(e.target.value)}
-                    >
+                    <select id={`${formId}-reason`} name="category" defaultValue={initialCategory}>
                         <option value="">{t("Select")}</option>
                         {config.categories.map((c) => (
                             <option key={c.value} value={c.value}>

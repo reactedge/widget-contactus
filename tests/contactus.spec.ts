@@ -329,6 +329,8 @@ test.describe("ContactUs", () => {
 
         test("Display an error message when the submission fails and allow visitors to retry without losing their entered information.", async ({page}) => {
             await page.route("**/test/enquiries", route => route.fulfill({status: 503}), {times: 1});
+            await page.goto("/?reactedge_debug=eager&category=visit-01");
+            await expect(widget.getByLabel("Reason")).toHaveValue("visit-01");
             await fillForm(widget);
             await verify(page);
             await submit.click();
@@ -342,6 +344,7 @@ test.describe("ContactUs", () => {
             await submit.click();
             await expect(widget.getByText("Thank you")).toBeVisible();
             expect(requests).toHaveLength(2);
+            expect(requests[0]).toMatchObject({category: "change-02"});
             expect(requests[1]).toMatchObject({fields: values, category: "change-02", turnstileToken: "fresh-token"});
         });
     });
