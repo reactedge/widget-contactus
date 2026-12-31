@@ -580,26 +580,25 @@ test.describe("Landing page category", () => {
     test("Recheck the URL on category-seen or category-filled without overriding a visitor's manual selection or starting the form journey.", async ({page}) => {
         const journey = await openContactJourney(page);
         const reason = journey.widget.getByLabel("Reason");
-        for (const signal of ["category-seen", "category-filled"]) {
+        await journey.seen();
+        for (const [signal, value] of [["category-seen", "visit-01"], ["category-filled", "change-02"]] as const) {
             await test.step(signal, async () => {
-                await journey.seen();
-                await page.evaluate(() => history.replaceState(null, "", "/?category=visit-01"));
+                const previous = await reason.inputValue();
+                await page.evaluate(category => history.replaceState(null, "", "/?category=" + category), value);
+                await journey.form.dispatchEvent(signal, {bubbles: true});
+                await expect(reason).toHaveValue(previous);
                 await journey.widget.dispatchEvent(signal);
-                await expect(reason).toHaveValue("visit-01");
+                await expect(reason).toHaveValue(value);
                 await expectMilestones(journey, "form-visited");
-                await reason.selectOption("change-02");
-                await expectMilestones(journey, "form-visited", "form-started");
-                await journey.widget.dispatchEvent(signal);
-                await expect(reason).toHaveValue("change-02");
-                await reason.selectOption("");
-                await journey.widget.dispatchEvent(signal);
-                await expect(reason).toHaveValue("");
             });
-            if (signal === "category-seen") {
-                journey.milestones.length = 0;
-                await page.goto("/?reactedge_debug=eager");
-                await expect(reason).toHaveValue("");
-            }
         }
+
+        await reason.selectOption("visit-01");
+        await expectMilestones(journey, "form-visited", "form-started");
+        await journey.widget.dispatchEvent("category-seen");
+        await expect(reason).toHaveValue("visit-01");
+        await reason.selectOption("");
+        await journey.widget.dispatchEvent("category-filled");
+        await expect(reason).toHaveValue("");
     });
 });

@@ -6,6 +6,7 @@ import {readPreviewConfig, readWidgetConfig} from "../src/bootstrap/config/Confi
 import {VerificationConfigError} from "../src/bootstrap/config/ConfigSchemaRuntime.ts";
 import {renderHtml} from "../src/bootstrap/ssr/render.tsx";
 import {createContactJourney} from "../src/state/ContactJourney/contactJourney.ts";
+import {readCategory} from "../src/services/categoryService.ts";
 import {WidgetComponent} from "../src/bootstrap/ssr/WidgetComponent.tsx";
 
 const contract = {
@@ -61,6 +62,17 @@ test("SSR and npm preview translate form text and preserve untranslated labels a
     assert.match(html, /<option value="quote">Devis<\/option>/);
     assert.match(html, /Your email/);
     assert.match(html, /Envoyer/);
+});
+
+test("category matching uses the first decoded URL value and the configured option values", () => {
+    const categories = [{label: "Sales", value: "sales & quotes"}, {label: "Help", value: "support"}];
+    const match = (search: string) => readCategory({search}, categories);
+    assert.equal(match("?ref=home&category=sales+%26+quotes&category=support"), "sales & quotes");
+    assert.equal(match("?category=unknown&category=support"), undefined);
+    assert.equal(match("?category=Help"), undefined);
+    assert.equal(match("?category=SUPPORT"), undefined);
+    assert.equal(match("?category="), undefined);
+    assert.equal(readCategory({search: "?category=support"}, readPreviewConfig(contract).data.categories), undefined);
 });
 
 function withJourney(journeyUrl: unknown) {

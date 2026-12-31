@@ -1,7 +1,9 @@
 import {useCallback, useMemo, useState} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 import {createContactJourney} from "../state/ContactJourney/contactJourney.ts";
-import {bindCategory, buildInitialValues} from "../lib/form.ts";
+import {useCategoryModel} from "../hooks/useCategoryModel.ts";
+import {bindContactEvents} from "../model/contactEventBinding.ts";
+import {buildInitialValues} from "../lib/form.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 
 type ControllerStatus = "idle" | "loading" | "success" | "error";
@@ -13,22 +15,15 @@ export function useContactController(
     const [values, setValues] = useState<Record<string, string>>(
         () => buildInitialValues(fields)
     );
-    const [suggestedCategory, setSuggestedCategory] = useState("");
-    const [manualCategory, setManualCategory] = useState<string>();
-    const category = manualCategory ?? suggestedCategory;
+    const {value: category, select, suggest} = useCategoryModel(categories);
     const activity = useActivityContext();
     const journey = useMemo(() => createContactJourney(journeyUrl), [journeyUrl]);
     const [status, setStatus] = useState<ControllerStatus>("idle");
 
     const formRef = useCallback((form: HTMLFormElement | null) => {
         if (!form) return;
-        const unbindJourney = journey.bind(form);
-        const unbindCategory = bindCategory(form, categories, setSuggestedCategory);
-        return () => {
-            unbindJourney?.();
-            unbindCategory?.();
-        };
-    }, [journey, categories]);
+        return bindContactEvents(form, journey.visit, suggest);
+    }, [journey, suggest]);
 
     const update = (name: string, value: string) => {
         journey.edit();
@@ -40,7 +35,7 @@ export function useContactController(
 
     const updateCategory = (value: string) => {
         journey.edit();
-        setManualCategory(value);
+        select(value);
     };
 
     const submit = async (extra: Record<string, unknown> = {}) => {
