@@ -1,7 +1,7 @@
 import {useCallback, useMemo, useState} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 import {createContactJourney} from "../state/ContactJourney/contactJourney.ts";
-import {useCategoryModel} from "../hooks/useCategoryModel.ts";
+import {readCategory} from "../services/categoryService.ts";
 import {bindContactEvents} from "../model/contactEventBinding.ts";
 import {buildInitialValues} from "../lib/form.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
@@ -15,15 +15,17 @@ export function useContactController(
     const [values, setValues] = useState<Record<string, string>>(
         () => buildInitialValues(fields)
     );
-    const {value: category, select, suggest} = useCategoryModel(categories);
+    const [category, setCategory] = useState(() =>
+        typeof window === "undefined" ? "" : readCategory(window.location, categories) ?? ""
+    );
     const activity = useActivityContext();
     const journey = useMemo(() => createContactJourney(journeyUrl), [journeyUrl]);
     const [status, setStatus] = useState<ControllerStatus>("idle");
 
     const formRef = useCallback((form: HTMLFormElement | null) => {
         if (!form) return;
-        return bindContactEvents(form, journey.visit, suggest);
-    }, [journey, suggest]);
+        return bindContactEvents(form, journey.visit);
+    }, [journey]);
 
     const update = (name: string, value: string) => {
         journey.edit();
@@ -35,7 +37,7 @@ export function useContactController(
 
     const updateCategory = (value: string) => {
         journey.edit();
-        select(value);
+        setCategory(value);
     };
 
     const submit = async (extra: Record<string, unknown> = {}) => {
