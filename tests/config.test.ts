@@ -5,6 +5,9 @@ import {renderToString} from "react-dom/server";
 import {readPreviewConfig, readWidgetConfig} from "../src/bootstrap/config/Config.ts";
 import {VerificationConfigError} from "../src/bootstrap/config/ConfigSchemaRuntime.ts";
 import {renderHtml} from "../src/bootstrap/ssr/render.tsx";
+import {createContactJourney} from "../src/state/ContactJourney/contactJourney.ts";
+import {bindContactEvents} from "../src/model/contactEventBinding.ts";
+import {readCategory} from "../src/services/categoryService.ts";
 import {WidgetComponent} from "../src/bootstrap/ssr/WidgetComponent.tsx";
 
 const contract = {
@@ -60,4 +63,85 @@ test("SSR and npm preview translate form text and preserve untranslated labels a
     assert.match(html, /<option value="quote">Devis<\/option>/);
     assert.match(html, /Your email/);
     assert.match(html, /Envoyer/);
+});
+
+test("category matching uses the first decoded URL value and the configured option values", () => {
+    const categories = [{label: "Sales", value: "sales & quotes"}, {label: "Help", value: "support"}];
+    const match = (search: string) => readCategory({search}, categories);
+    assert.equal(match("?ref=home&category=sales+%26+quotes&category=support"), "sales & quotes");
+    assert.equal(match("?category=unknown&category=support"), undefined);
+    assert.equal(match("?category=Help"), undefined);
+    assert.equal(match("?category=SUPPORT"), undefined);
+    assert.equal(match("?category="), undefined);
+    assert.equal(readCategory({search: "?category=support"}, readPreviewConfig(contract).data.categories), undefined);
+});
+
+test("contact host listeners route each event once and stop after cleanup", () => {
+    const host = new EventTarget();
+    const location = new URL("https://example.test/?category=quote");
+    const form = {
+        closest: () => ({parentElement: host}),
+        ownerDocument: {location},
+    } as unknown as HTMLFormElement;
+    const calls: string[] = [];
+    const cleanup = bindContactEvents(form, () => calls.push("visit"), url => calls.push(url.search));
+
+    host.dispatchEvent(new Event("form-seen"));
+    location.search = "?category=sales";
+    host.dispatchEvent(new Event("category-seen"));
+    location.search = "?category=support";
+    host.dispatchEvent(new Event("category-filled"));
+    const expected = ["?category=quote", "visit", "?category=sales", "?category=support"];
+    assert.deepEqual(calls, expected);
+
+    cleanup();
+    for (const signal of ["form-seen", "category-seen", "category-filled"]) {
+        host.dispatchEvent(new Event(signal));
+    }
+    assert.deepEqual(calls, expected);
+});
+
+function withJourney(journeyUrl: unknown) {
+    return {integrations: {...runtime.integrations, contactusApi: {journeyUrl, ignored: true}}};
+}
+
+test("only browser configuration exposes the optional contact journey URL", () => {
+    for (const journeyUrl of ["/events/contact", "https://events.example.test/contact", "http://localhost:9000/events"]) {
+        const input = withJourney(` ${journeyUrl} `);
+        const config = readWidgetConfig(contract, input, null);
+        assert.deepEqual(config.integrations.contactusApi, {journeyUrl});
+        assert.equal(renderHtml(contract, input), renderHtml(contract));
+    }
+});
+
+test("unsafe or malformed analytics URLs disable tracking without preventing verification", () => {
+    const invalid = [42, "", "events", "//other.test", "/\\other.test", "file:///test", "https://user:pass@host", "/events?key=1"];
+    for (const url of invalid) {
+        const {integrations} = readWidgetConfig(contract, withJourney(url), null);
+        assert.equal(integrations.contactusApi, undefined);
+        assert.equal(integrations.cloudflare.siteKey, "test-key");
+    }
+});
+
+test("edits after a failed attempt renew only the submission ID even when telemetry is offline", async context => {
+    const post = context.mock.method(globalThis, "fetch", async () => { throw new Error("offline"); });
+    const journey = createContactJourney("/events");
+    const submit = () => journey.submissionUrl("/send?source=test", "https://form.example.test");
+    journey.edit();
+    assert.equal(submit(), "/send?source=test");
+    assert.equal(post.mock.callCount(), 0);
+
+    journey.visit();
+    journey.visit();
+    journey.edit();
+    const first = submit();
+    assert.equal(submit(), first);
+    journey.edit();
+    const next = new URL(submit()).searchParams;
+    const original = new URL(first).searchParams;
+    assert.ok(original.get("correlationId"));
+    assert.equal(next.get("correlationId"), original.get("correlationId"));
+    assert.notEqual(next.get("submissionId"), original.get("submissionId"));
+    assert.equal(next.get("source"), "test");
+    assert.equal(post.mock.callCount(), 5);
 });

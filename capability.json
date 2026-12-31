@@ -1,7 +1,7 @@
 {
   "id": "contactus",
   "widget": "contactus",
-  "description": "Collect enquiries through a customisable contact form with configurable fields, enquiry categories, Cloudflare Turnstile verification and a configurable submission endpoint.",
+  "description": "Collect enquiries through a customisable contact form with configurable fields, enquiry categories, Cloudflare Turnstile verification and a configurable submission endpoint. With analytics consent, report the journey from first visibility to submission.",
   "useCases": [
     "Display the contact form title when provided in the contract.",
     "Display the contact form introduction when provided in the contract.",
@@ -10,6 +10,9 @@
     "Allow integrators to customise each form field independently through the contract, including its label, input type (text, email or multiline text) and required or optional status.",
     "Allow integrators to define custom enquiry categories with individual labels and values through the contract.",
     "Allow visitors to select an enquiry reason from the configured categories when available.",
+    "Preselect the enquiry reason when the landing page category query parameter exactly matches a configured category value.",
+    "Leave the enquiry reason unselected when the landing page category is missing, empty or unknown.",
+    "Recheck the URL on category-seen or category-filled without overriding a visitor's manual selection or starting the form journey.",
     "Hide the enquiry reason selector and allow visitors to submit the contact form when categories are omitted from the contract.",
     "Prevent form submission when a field marked as required in the contract is empty.",
     "Prevent form submission when a field configured as an email address contains an invalid email format.",
@@ -19,11 +22,32 @@
     "Send the entered field values, selected enquiry category and Turnstile token to the endpoint defined in the contract.",
     "Indicate that the enquiry is being submitted and disable the submit button until the request completes.",
     "Display a confirmation message when the submission endpoint returns a successful response.",
-    "Display an error message when the submission fails and allow visitors to retry without losing their entered information."
+    "Display an error message when the submission fails and allow visitors to retry without losing their entered information.",
+    "Report form-visited once when the host confirms visibility and analytics consent through form-seen.",
+    "Report form-started once on the first contact field edit or category change with analytics consent.",
+    "Report form-submitted only when attempting to send a verified, valid enquiry with analytics consent.",
+    "Associate the enquiry with its contact journey and submission ID without sending form data to analytics.",
+    "Send the enquiry without tracking when the contact journey endpoint is absent, even if another widget has a journey endpoint.",
+    "Send the enquiry once and show confirmation even when the contact journey endpoint fails.",
+    "Keep the journey and submission IDs when retrying the same enquiry and report each send attempt.",
+    "Leave api-received and email-accepted to the Contact API even when the widget receives a successful response.",
+    "Allow enquiries without journey events or tracking IDs when analytics consent is withheld.",
+    "Stop contact journey tracking when the host reloads the form after analytics consent is withdrawn."
   ],
   "signals": {
-    "consumes": [],
-    "emits": []
+    "consumes": [
+      "form-seen",
+      "category-seen",
+      "category-filled"
+    ],
+    "emits": [],
+    "journey": [
+      {"event": "form-visited", "source": "widget"},
+      {"event": "form-started", "source": "widget"},
+      {"event": "form-submitted", "source": "widget"},
+      {"event": "api-received", "source": "contact-api"},
+      {"event": "email-accepted", "source": "contact-api"}
+    ]
   },
   "runtime": {
     "rendering": [
