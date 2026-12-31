@@ -10,6 +10,9 @@
     "Allow integrators to customise each form field independently through the contract, including its label, input type (text, email or multiline text) and required or optional status.",
     "Allow integrators to define custom enquiry categories with individual labels and values through the contract.",
     "Allow visitors to select an enquiry reason from the configured categories when available.",
+    "Preselect the enquiry reason when the landing page category query parameter exactly matches a configured category value.",
+    "Leave the enquiry reason unselected when the landing page category is missing, empty or unknown.",
+    "Recheck the URL on category-seen or category-filled without overriding a visitor's manual selection or starting the form journey.",
     "Hide the enquiry reason selector and allow visitors to submit the contact form when categories are omitted from the contract.",
     "Prevent form submission when a field marked as required in the contract is empty.",
     "Prevent form submission when a field configured as an email address contains an invalid email format.",
@@ -33,7 +36,9 @@
   ],
   "signals": {
     "consumes": [
-      "form-seen"
+      "form-seen",
+      "category-seen",
+      "category-filled"
     ],
     "emits": [],
     "journey": [

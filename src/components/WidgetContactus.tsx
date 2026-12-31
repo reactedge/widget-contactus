@@ -12,7 +12,7 @@ type Props = {
 
 export function WidgetContactus({ config }: Props) {
     const {values, update, submit, status, formRef, category} = useContactController(
-        config.data.endpoint, config.data.fields, config.integrations.contactusApi?.journeyUrl,
+        config.data, config.integrations.contactusApi?.journeyUrl,
     );
     const [token, setToken] = useState<string | null>(null);
     const sending = status === "loading";
