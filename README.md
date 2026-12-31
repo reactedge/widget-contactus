@@ -20,6 +20,17 @@ After updating the URL, the host can dispatch either `category-seen` or
 Neither event needs a payload. A visitor's own choice, including clearing the
 selection, takes precedence. Automatic selection never starts journey tracking.
 
+For example, after changing the URL, notify the mounted Contactus instance
+that should refresh its selection.
+
+```js
+const host = document.querySelector("contactus-widget");
+host.dispatchEvent(new Event("category-seen"));
+```
+
+The form listens only for events sent directly to its host. It removes the
+listeners when the form unmounts, including after a successful submission.
+
 ## Configure the endpoint
 
 Set `data.endpoint` in the widget contract to the URL that accepts submissions. A root-relative URL such as `/api/contact/send` resolves against the page hosting the widget. The bundled [default contract](public/default.json) uses `/wp-json/contact/v1/send`. Both paths use the same payload. For an endpoint on a different origin, configure it to allow the host page's origin and the JSON `POST` through CORS, including the `OPTIONS` preflight.

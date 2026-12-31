@@ -8,16 +8,22 @@ export function bindContactEvents(
     const host = form.closest(`.reactedge-${WIDGET_ID}`)?.parentElement;
     const refreshCategory = () => onCategory(form.ownerDocument.location);
 
-    function handleEvent(event: Event) {
-        if (event.target !== host) return;
-        if (event.type === "form-seen") onVisit();
-        else refreshCategory();
+    function handleFormSeen(event: Event) {
+        if (event.target === host) onVisit();
     }
 
-    const signals = ["form-seen", "category-seen", "category-filled"];
-    for (const signal of signals) host?.addEventListener(signal, handleEvent);
+    function handleCategory(event: Event) {
+        if (event.target === host) refreshCategory();
+    }
+
+    host?.addEventListener("form-seen", handleFormSeen);
+    host?.addEventListener("category-seen", handleCategory);
+    host?.addEventListener("category-filled", handleCategory);
     refreshCategory();
+
     return () => {
-        for (const signal of signals) host?.removeEventListener(signal, handleEvent);
+        host?.removeEventListener("form-seen", handleFormSeen);
+        host?.removeEventListener("category-seen", handleCategory);
+        host?.removeEventListener("category-filled", handleCategory);
     };
 }

@@ -6,6 +6,7 @@ import {readPreviewConfig, readWidgetConfig} from "../src/bootstrap/config/Confi
 import {VerificationConfigError} from "../src/bootstrap/config/ConfigSchemaRuntime.ts";
 import {renderHtml} from "../src/bootstrap/ssr/render.tsx";
 import {createContactJourney} from "../src/state/ContactJourney/contactJourney.ts";
+import {bindContactEvents} from "../src/model/contactEventBinding.ts";
 import {readCategory} from "../src/services/categoryService.ts";
 import {WidgetComponent} from "../src/bootstrap/ssr/WidgetComponent.tsx";
 
@@ -73,6 +74,31 @@ test("category matching uses the first decoded URL value and the configured opti
     assert.equal(match("?category=SUPPORT"), undefined);
     assert.equal(match("?category="), undefined);
     assert.equal(readCategory({search: "?category=support"}, readPreviewConfig(contract).data.categories), undefined);
+});
+
+test("contact host listeners route each event once and stop after cleanup", () => {
+    const host = new EventTarget();
+    const location = new URL("https://example.test/?category=quote");
+    const form = {
+        closest: () => ({parentElement: host}),
+        ownerDocument: {location},
+    } as unknown as HTMLFormElement;
+    const calls: string[] = [];
+    const cleanup = bindContactEvents(form, () => calls.push("visit"), url => calls.push(url.search));
+
+    host.dispatchEvent(new Event("form-seen"));
+    location.search = "?category=sales";
+    host.dispatchEvent(new Event("category-seen"));
+    location.search = "?category=support";
+    host.dispatchEvent(new Event("category-filled"));
+    const expected = ["?category=quote", "visit", "?category=sales", "?category=support"];
+    assert.deepEqual(calls, expected);
+
+    cleanup();
+    for (const signal of ["form-seen", "category-seen", "category-filled"]) {
+        host.dispatchEvent(new Event(signal));
+    }
+    assert.deepEqual(calls, expected);
 });
 
 function withJourney(journeyUrl: unknown) {
