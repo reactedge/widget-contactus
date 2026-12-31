@@ -67,38 +67,27 @@ test("SSR and npm preview translate form text and preserve untranslated labels a
 
 test("category matching uses the first decoded URL value and the configured option values", () => {
     const categories = [{label: "Sales", value: "sales & quotes"}, {label: "Help", value: "support"}];
-    const match = (search: string) => readCategory({search}, categories);
+    const match = (search: string) => readCategory(categories, search);
+    assert.equal(readCategory(categories), undefined);
     assert.equal(match("?ref=home&category=sales+%26+quotes&category=support"), "sales & quotes");
     assert.equal(match("?category=unknown&category=support"), undefined);
     assert.equal(match("?category=Help"), undefined);
     assert.equal(match("?category=SUPPORT"), undefined);
     assert.equal(match("?category="), undefined);
-    assert.equal(readCategory({search: "?category=support"}, readPreviewConfig(contract).data.categories), undefined);
+    assert.equal(readCategory(readPreviewConfig(contract).data.categories, "?category=support"), undefined);
 });
 
-test("contact host listeners route each event once and stop after cleanup", () => {
+test("the form-seen listener stops after cleanup", () => {
     const host = new EventTarget();
-    const location = new URL("https://example.test/?category=quote");
-    const form = {
-        closest: () => ({parentElement: host}),
-        ownerDocument: {location},
-    } as unknown as HTMLFormElement;
-    const calls: string[] = [];
-    const cleanup = bindContactEvents(form, () => calls.push("visit"), url => calls.push(url.search));
+    const form = {closest: () => ({parentElement: host})} as unknown as HTMLFormElement;
+    let visits = 0;
+    const cleanup = bindContactEvents(form, () => visits++);
 
     host.dispatchEvent(new Event("form-seen"));
-    location.search = "?category=sales";
-    host.dispatchEvent(new Event("category-seen"));
-    location.search = "?category=support";
-    host.dispatchEvent(new Event("category-filled"));
-    const expected = ["?category=quote", "visit", "?category=sales", "?category=support"];
-    assert.deepEqual(calls, expected);
-
+    assert.equal(visits, 1);
     cleanup();
-    for (const signal of ["form-seen", "category-seen", "category-filled"]) {
-        host.dispatchEvent(new Event(signal));
-    }
-    assert.deepEqual(calls, expected);
+    host.dispatchEvent(new Event("form-seen"));
+    assert.equal(visits, 1);
 });
 
 function withJourney(journeyUrl: unknown) {

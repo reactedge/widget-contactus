@@ -1,7 +1,6 @@
 import {useCallback, useMemo, useState} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 import {createContactJourney} from "../state/ContactJourney/contactJourney.ts";
-import {useCategoryModel} from "../hooks/useCategoryModel.ts";
 import {bindContactEvents} from "../model/contactEventBinding.ts";
 import {buildInitialValues} from "../lib/form.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
@@ -9,33 +8,26 @@ import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 type ControllerStatus = "idle" | "loading" | "success" | "error";
 
 export function useContactController(
-    {endpoint, fields, categories}: WidgetViewConfig["data"],
+    {endpoint, fields}: WidgetViewConfig["data"],
     journeyUrl: string | undefined,
 ) {
     const [values, setValues] = useState<Record<string, string>>(
         () => buildInitialValues(fields)
     );
-    const {value: category, select, suggest} = useCategoryModel(categories);
     const activity = useActivityContext();
     const journey = useMemo(() => createContactJourney(journeyUrl), [journeyUrl]);
     const [status, setStatus] = useState<ControllerStatus>("idle");
 
     const formRef = useCallback((form: HTMLFormElement | null) => {
         if (!form) return;
-        return bindContactEvents(form, journey.visit, suggest);
-    }, [journey, suggest]);
+        return bindContactEvents(form, journey.visit);
+    }, [journey]);
 
     const update = (name: string, value: string) => {
-        journey.edit();
         setValues((v) => ({
             ...v,
             [name]: value,
         }));
-    };
-
-    const updateCategory = (value: string) => {
-        journey.edit();
-        select(value);
     };
 
     const submit = async (extra: Record<string, unknown> = {}) => {
@@ -49,7 +41,6 @@ export function useContactController(
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     fields: values,
-                    category,
                     ...extra,
                 }),
             });
@@ -69,6 +60,6 @@ export function useContactController(
         submit,
         status,
         formRef,
-        category: {value: category, update: updateCategory},
+        onEdit: journey.edit,
     };
 }

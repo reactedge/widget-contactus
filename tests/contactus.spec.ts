@@ -329,6 +329,8 @@ test.describe("ContactUs", () => {
 
         test("Display an error message when the submission fails and allow visitors to retry without losing their entered information.", async ({page}) => {
             await page.route("**/test/enquiries", route => route.fulfill({status: 503}), {times: 1});
+            await page.goto("/?reactedge_debug=eager&category=visit-01");
+            await expect(widget.getByLabel("Reason")).toHaveValue("visit-01");
             await fillForm(widget);
             await verify(page);
             await submit.click();
@@ -342,6 +344,7 @@ test.describe("ContactUs", () => {
             await submit.click();
             await expect(widget.getByText("Thank you")).toBeVisible();
             expect(requests).toHaveLength(2);
+            expect(requests[0]).toMatchObject({category: "change-02"});
             expect(requests[1]).toMatchObject({fields: values, category: "change-02", turnstileToken: "fresh-token"});
         });
     });
@@ -577,28 +580,27 @@ test.describe("Landing page category", () => {
         }
     });
 
-    test("Recheck the URL on category-seen or category-filled without overriding a visitor's manual selection or starting the form journey.", async ({page}) => {
-        const journey = await openContactJourney(page);
-        const reason = journey.widget.getByLabel("Reason");
-        await journey.seen();
-        for (const [signal, value] of [["category-seen", "visit-01"], ["category-filled", "change-02"]] as const) {
-            await test.step(signal, async () => {
-                const previous = await reason.inputValue();
-                await page.evaluate(category => history.replaceState(null, "", "/?category=" + category), value);
-                await journey.form.dispatchEvent(signal, {bubbles: true});
-                await expect(reason).toHaveValue(previous);
-                await journey.widget.dispatchEvent(signal);
-                await expect(reason).toHaveValue(value);
-                await expectMilestones(journey, "form-visited");
-            });
-        }
-
-        await reason.selectOption("visit-01");
-        await expectMilestones(journey, "form-visited", "form-started");
-        await journey.widget.dispatchEvent("category-seen");
+    test("Keep the current enquiry reason when the URL changes after the form mounts.", async ({page}) => {
+        await installFixtures(page);
+        await page.goto("/?reactedge_debug=eager&category=visit-01");
+        const widget = page.locator("contactus-widget");
+        const reason = widget.getByLabel("Reason");
         await expect(reason).toHaveValue("visit-01");
+
+        await page.evaluate(() => history.replaceState(null, "", "/?category=change-02"));
+        await widget.getByLabel("Full name").fill(values.visitor);
+        await expect(reason).toHaveValue("visit-01");
+
+        await reason.selectOption("change-02");
+        await page.evaluate(() => history.replaceState(null, "", "/?category=visit-01"));
+        await widget.getByLabel("Your question").fill(values.details);
+        await expect(reason).toHaveValue("change-02");
+
         await reason.selectOption("");
-        await journey.widget.dispatchEvent("category-filled");
+        await verify(page);
         await expect(reason).toHaveValue("");
+        const enquiry = page.waitForRequest(request => new URL(request.url()).pathname === endpoint);
+        await widget.getByRole("button", {name: "Send"}).click();
+        expect((await enquiry).postDataJSON().category).toBe("");
     });
 });

@@ -13,23 +13,11 @@ For browser submission, provide a non-empty `integrations.cloudflare.siteKey` in
 Link to the form with `?category=quote` to select the option whose configured
 value is `quote`. When the interactive form mounts, it checks the first decoded
 `category` parameter against `data.categories[].value` using an exact,
-case-sensitive match. Missing, empty or unknown values leave the selection alone.
+case-sensitive match. Missing, empty or unknown values leave the reason blank.
 
-After updating the URL, the host can dispatch either `category-seen` or
-`category-filled` directly on the widget's mount container to repeat the check.
-Neither event needs a payload. A visitor's own choice, including clearing the
-selection, takes precedence. Automatic selection never starts journey tracking.
-
-For example, after changing the URL, notify the mounted Contactus instance
-that should refresh its selection.
-
-```js
-const host = document.querySelector("contactus-widget");
-host.dispatchEvent(new Event("category-seen"));
-```
-
-The form listens only for events sent directly to its host. It removes the
-listeners when the form unmounts, including after a successful submission.
+The form reads the URL once. Visitors can change or clear the selection, and
+later URL changes leave the current selection intact. Automatic selection
+never starts journey tracking.
 
 ## Configure the endpoint
 

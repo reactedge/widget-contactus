@@ -12,7 +12,7 @@
     "Allow visitors to select an enquiry reason from the configured categories when available.",
     "Preselect the enquiry reason when the landing page category query parameter exactly matches a configured category value.",
     "Leave the enquiry reason unselected when the landing page category is missing, empty or unknown.",
-    "Recheck the URL on category-seen or category-filled without overriding a visitor's manual selection or starting the form journey.",
+    "Keep the current enquiry reason when the URL changes after the form mounts.",
     "Hide the enquiry reason selector and allow visitors to submit the contact form when categories are omitted from the contract.",
     "Prevent form submission when a field marked as required in the contract is empty.",
     "Prevent form submission when a field configured as an email address contains an invalid email format.",
@@ -36,9 +36,7 @@
   ],
   "signals": {
     "consumes": [
-      "form-seen",
-      "category-seen",
-      "category-filled"
+      "form-seen"
     ],
     "emits": [],
     "journey": [
