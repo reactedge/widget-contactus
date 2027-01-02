@@ -355,12 +355,15 @@ const listenintentApi = {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type Milestone = {event: string; sequence: number; correlationId: string};
 
-async function openContactJourney(page: Page, contactusApi: {journeyUrl: string} | null = {journeyUrl}) {
+type Options = {contactusApi?: {journeyUrl: string} | null; observability?: boolean; analytics?: boolean};
+
+async function openContactJourney(page: Page, options: Options = {}) {
+    const {contactusApi = {journeyUrl}, observability = true, analytics = true} = options;
     const milestones: Milestone[] = [];
     const submissions: URLSearchParams[] = [];
     await installFixtures(page);
     await page.route("**/default.json", route => route.fulfill({
-        json: {...contract, data: {...data, endpoint: endpoint + "?source=help"}},
+        json: {...contract, observability: {enabled: observability}, analytics: {enabled: analytics}, data: {...data, endpoint: endpoint + "?source=help"}},
     }));
     await page.route("**/reactedge-runtime.json", route => route.fulfill({
         json: {integrations: {cloudflare: {siteKey: "test-site-key"}, listenintentApi, contactusApi: contactusApi ?? undefined}},
@@ -388,9 +391,13 @@ async function openContactJourney(page: Page, contactusApi: {journeyUrl: string}
     const form = widget.locator("[data-contact-form]");
     await expect(form).toBeVisible();
     const submit = widget.locator("[data-contact-submit]");
-    // As with ListenIntent, the host sends this signal only after analytics consent.
-    const seen = () => widget.dispatchEvent("form-seen");
+    const seen = () => widget.dispatchEvent("feature-seen");
     return {widget, form, submit, seen, milestones, submissions};
+}
+
+async function expectAnalytics(page: Page, ...events: string[]) {
+    const layer = await page.evaluate(() => (window as Window & {dataLayer?: unknown[]}).dataLayer ?? []);
+    expect(layer).toEqual(events.map(event => ({event, form_id: "contactus"})));
 }
 
 type ContactJourney = Awaited<ReturnType<typeof openContactJourney>>;
@@ -422,28 +429,29 @@ test.describe("Contact form journey", () => {
         journey = await openContactJourney(page);
     });
 
-    test("Report form-visited once when the host confirms visibility and analytics consent through form-seen.", async () => {
+    test("Report feature-seen once when the host confirms visibility and consent for observability.", async () => {
         await journey.widget.evaluate(host => { host.style.display = "none"; });
         await expect(journey.form).toBeHidden();
         await journey.seen();
-        await expectMilestones(journey, "form-visited");
+        await expectMilestones(journey, "feature-seen");
         await journey.seen();
         await journey.widget.evaluate(host => { host.style.removeProperty("display"); });
         await journey.widget.getByLabel("Full name").fill(values.visitor);
-        await expectMilestones(journey, "form-visited", "form-started");
+        await expectMilestones(journey, "feature-seen");
     });
 
-    test("Report form-started once on the first contact field edit or category change with analytics consent.", async () => {
+    test("Send form_start once on the first field edit or category change with analytics enabled.", async ({page}) => {
         await journey.seen();
         await journey.widget.getByLabel("Full name").focus();
-        await expectMilestones(journey, "form-visited");
+        await expectAnalytics(page);
+        await expectMilestones(journey, "feature-seen");
         await journey.widget.getByLabel("Reason").selectOption("change-02");
-        await expectMilestones(journey, "form-visited", "form-started");
+        await expectAnalytics(page, "form_start");
         await fillFields(journey.widget);
-        await expectMilestones(journey, "form-visited", "form-started");
+        await expectAnalytics(page, "form_start");
     });
 
-    test("Report form-submitted only when attempting to send a verified, valid enquiry with analytics consent.", async ({page}) => {
+    test("Send form_submit only for valid, verified attempts with analytics enabled.", async ({page}) => {
         await journey.seen();
         await fillForm(journey.widget);
         await journey.form.evaluate(form => (form as HTMLFormElement).requestSubmit());
@@ -451,26 +459,28 @@ test.describe("Contact form journey", () => {
         await journey.widget.getByLabel("Full name").clear();
         await journey.submit.click();
         expect(journey.submissions).toHaveLength(0);
-        await expectMilestones(journey, "form-visited", "form-started");
+        await expectAnalytics(page, "form_start");
         await journey.widget.getByLabel("Full name").fill(values.visitor);
         await page.route(url => url.pathname === endpoint, route => route.fulfill({status: 503}));
         await journey.submit.click();
         await expect(journey.widget.getByRole("alert")).toBeVisible();
         expect(journey.submissions).toHaveLength(1);
-        await expectMilestones(journey, "form-visited", "form-started", "form-submitted");
+        await expectAnalytics(page, "form_start", "form_submit");
+        await expectMilestones(journey, "feature-seen", "feature-failed");
     });
 
-    test("Associate the enquiry with its contact journey and submission ID without sending form data to analytics.", async ({page}) => {
+    test("Attach correlation and submission IDs only for observability and keep form data out of analytics.", async ({page}) => {
         await journey.seen();
         await sendEnquiry(page, journey);
-        const correlationId = await expectMilestones(journey, "form-visited", "form-started", "form-submitted");
+        await expectAnalytics(page, "form_start", "form_submit");
+        const correlationId = await expectMilestones(journey, "feature-seen", "feature-complete");
         expect(journey.submissions.map(params => Object.fromEntries(params))).toEqual([
             {source: "help", correlationId, submissionId: expect.stringMatching(uuid)},
         ]);
         expect(journey.submissions[0]!.get("submissionId")).not.toBe(correlationId);
     });
 
-    test("Keep the journey and submission IDs when retrying the same enquiry and report each send attempt.", async ({page}) => {
+    test("Reuse both IDs on unchanged retries and report feature-failed or feature-complete for each result.", async ({page}) => {
         await page.route(url => url.pathname === endpoint, route => route.fulfill({status: 503}), {times: 1});
         await journey.seen();
         await fillForm(journey.widget);
@@ -480,14 +490,15 @@ test.describe("Contact form journey", () => {
         await verify(page, "callback", "fresh-token");
         await journey.submit.click();
         await expect(journey.widget.getByText("Thank you")).toBeVisible();
-        const correlationId = await expectMilestones(journey, "form-visited", "form-started", "form-submitted", "form-submitted");
+        await expectAnalytics(page, "form_start", "form_submit", "form_submit");
+        const correlationId = await expectMilestones(journey, "feature-seen", "feature-failed", "feature-complete");
         const submissionId = journey.submissions[0]!.get("submissionId");
         expect(submissionId).toMatch(uuid);
         const expected = {source: "help", correlationId, submissionId};
         expect(journey.submissions.map(params => Object.fromEntries(params))).toEqual([expected, expected]);
     });
 
-    test("Leave api-received and email-accepted to the Contact API even when the widget receives a successful response.", async ({page}) => {
+    test("Leave api-received and email-accepted to the Contact API.", async ({page}) => {
         let respond!: () => void;
         const pending = new Promise<void>(resolve => { respond = resolve; });
         await page.route(url => url.pathname === endpoint, async route => {
@@ -500,28 +511,38 @@ test.describe("Contact form journey", () => {
         await journey.submit.click();
         try {
             await expect(journey.submit).toHaveText("Sending…");
-            await expectMilestones(journey, "form-visited", "form-started", "form-submitted");
+            await expectAnalytics(page, "form_start", "form_submit");
+            await expectMilestones(journey, "feature-seen");
         } finally {
             respond();
         }
         await expect(journey.widget.getByText("Thank you")).toBeVisible();
-        await expectMilestones(journey, "form-visited", "form-started", "form-submitted");
+        await expectMilestones(journey, "feature-seen", "feature-complete");
     });
 
-    test("Allow enquiries without journey events or tracking IDs when analytics consent is withheld.", async ({page}) => {
-        await journey.form.dispatchEvent("form-seen", {bubbles: true});
+    test("Submit without events or tracking IDs when consent is withheld or both options are off.", async ({page}) => {
+        await journey.form.dispatchEvent("feature-seen", {bubbles: true});
         await sendEnquiry(page, journey);
+        await expectAnalytics(page);
         expectUntracked(journey);
         expect(journey.milestones).toEqual([]);
+
+        const disabled = await openContactJourney(page, {observability: false, analytics: false});
+        await disabled.seen();
+        await sendEnquiry(page, disabled);
+        expectUntracked(disabled);
+        await expectAnalytics(page);
+        expect(disabled.milestones).toEqual([]);
     });
 
-    test("Stop contact journey tracking when the host reloads the form after analytics consent is withdrawn.", async ({page}) => {
+    test("Stop observability and analytics on reload after consent withdrawal.", async ({page}) => {
         await journey.seen();
-        await expectMilestones(journey, "form-visited");
+        await expectMilestones(journey, "feature-seen");
         await page.reload();
         await sendEnquiry(page, journey);
+        await expectAnalytics(page);
         expectUntracked(journey);
-        await expectMilestones(journey, "form-visited");
+        await expectMilestones(journey, "feature-seen");
     });
 });
 
@@ -530,22 +551,25 @@ test.describe("Contact endpoint compatibility", () => {
         test.skip(!isLocal(), "Use only mocked enquiry and journey endpoints.");
     });
 
-    test("Send the enquiry without tracking when the contact journey endpoint is absent, even if another widget has a journey endpoint.", async ({page}) => {
-        const journey = await openContactJourney(page, null);
-        await journey.seen();
-        await sendEnquiry(page, journey);
-        expectUntracked(journey);
-        expect(journey.milestones).toEqual([]);
+    test("Allow analytics without a contact journey endpoint and ignore other widgets’ endpoints.", async ({page}) => {
+        for (const options of [{contactusApi: null}, {observability: false}]) {
+            const journey = await openContactJourney(page, options);
+            await journey.seen();
+            await sendEnquiry(page, journey);
+            expectUntracked(journey);
+            expect(journey.milestones).toEqual([]);
+            await expectAnalytics(page, "form_start", "form_submit");
+        }
     });
 
-    test("Send the enquiry once and show confirmation even when the contact journey endpoint fails.", async ({page}) => {
-        const journey = await openContactJourney(page);
+    test("Submit once and show confirmation even if observability fails.", async ({page}) => {
+        const journey = await openContactJourney(page, {analytics: false});
         await page.route(journeyUrl, route => route.abort());
-        await page.route(journeyUrl, route => route.fulfill({status: 422}), {times: 1});
         await page.route(journeyUrl, route => route.fulfill({status: 404}), {times: 1});
         await journey.seen();
         await sendEnquiry(page, journey);
-        const correlationId = await expectMilestones(journey, "form-visited", "form-started", "form-submitted");
+        await expectAnalytics(page);
+        const correlationId = await expectMilestones(journey, "feature-seen", "feature-complete");
         expect(journey.submissions.map(params => Object.fromEntries(params))).toEqual([
             {source: "help", correlationId, submissionId: expect.stringMatching(uuid)},
         ]);
@@ -577,7 +601,7 @@ test.describe("Landing page category", () => {
         }
     });
 
-    test("Recheck the URL on category-seen or category-filled without overriding a visitor's manual selection or starting the form journey.", async ({page}) => {
+    test("Refresh the URL category on category-seen or category-filled without overriding a choice or firing form_start.", async ({page}) => {
         const journey = await openContactJourney(page);
         const reason = journey.widget.getByLabel("Reason");
         await journey.seen();
@@ -589,12 +613,13 @@ test.describe("Landing page category", () => {
                 await expect(reason).toHaveValue(previous);
                 await journey.widget.dispatchEvent(signal);
                 await expect(reason).toHaveValue(value);
-                await expectMilestones(journey, "form-visited");
+                await expectAnalytics(page);
+                await expectMilestones(journey, "feature-seen");
             });
         }
 
         await reason.selectOption("visit-01");
-        await expectMilestones(journey, "form-visited", "form-started");
+        await expectAnalytics(page, "form_start");
         await journey.widget.dispatchEvent("category-seen");
         await expect(reason).toHaveValue("visit-01");
         await reason.selectOption("");

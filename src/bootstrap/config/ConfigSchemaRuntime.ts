@@ -11,7 +11,7 @@ const journeyUrl = z.string().trim().refine(value => {
 
 export const SchemaRuntimeConfig = z.object({
     integrations: z.object({
-        // Invalid optional analytics configuration must not disable verification.
+        // Invalid optional observability configuration must not disable verification.
         contactusApi: z.object({journeyUrl}).optional().catch(undefined),
         cloudflare: z.object({
             siteKey: z.string().trim().min(1),

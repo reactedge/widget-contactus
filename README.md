@@ -73,66 +73,53 @@ Any `2xx` response displays the widget's success state. Return `204 No Content` 
 
 Return a non-`2xx` status when the host cannot accept the submission. For example, use `400 Bad Request` for invalid input, `403 Forbidden` for rejected Turnstile verification, or `503 Service Unavailable` if delivery is temporarily unavailable. The widget enters its error state on a non-`2xx` response or a failed request. It does not read error messages from the response body.
 
-## Optional Grafana journey
+## Observability and analytics
 
-For a local Python Contact API with an empty service prefix, set `data.endpoint`
-to `http://127.0.0.1:8001/send/message`. If the service only handles enquiries,
-omit `integrations.contactusApi`. Even when the host sends `form-seen`, the
-widget then sends the original enquiry URL and body without analytics requests
-or tracking IDs.
-
-Contactus follows ListenIntent's JSON format and keeps the two services independent.
-The game's `/v1/listenintent/journey` route accepts only game events. Contactus
-never reads `listenintentApi`. Configure a separate receiver that accepts
-`form-visited`, `form-started` and `form-submitted`. It can have a different
-origin from the enquiry endpoint.
-
-For example, when the [Contact API journey route](https://github.com/reactedge/py-api-contact/blob/877868ecb18b32d9334b76b9b65ce7850ea0e015/JOURNEY.md)
-is available locally, add this entry alongside `cloudflare` in the runtime's
-`integrations` object.
+Set either, both or neither option in the public contract. These are the defaults
+for existing contracts.
 
 ```json
 {
-  "contactusApi": {"journeyUrl": "http://127.0.0.1:8001/events/contact"}
+  "observability": {"enabled": true},
+  "analytics": {"enabled": false}
 }
 ```
 
-Allow the exact browser origin in the API consumer settings. For example, a widget
-at `http://localhost:5173` needs a `localhost` consumer with that origin and
-matching Turnstile settings. Use HTTPS in production or a root-relative path.
-
-The host determines visibility and checks analytics consent. Once the interactive
-form has mounted and both conditions hold, dispatch `form-seen` directly on the
-widget host (the mount container for npm).
+Once the form is visible and the visitor consents, dispatch `feature-seen`
+directly on the mounted widget to activate the enabled channels.
 
 ```js
-document.querySelector("contactus-widget").dispatchEvent(new Event("form-seen"));
+document.querySelector("contactus-widget").dispatchEvent(new Event("feature-seen"));
 ```
 
-The widget trusts the first host signal for each mount. Until then, edits and
-submissions work without tracking. On consent withdrawal, reload or remount
-without sending the signal. Analytics requests run independently of delivery.
+On withdrawal, reload or remount without sending the signal. Enquiries still
+work when tracking is off or unavailable.
 
-| Grafana step | Source | When to count it |
-| --- | --- | --- |
-| `form-visited` | Widget | Once on the first `form-seen` from the host. |
-| `form-started` | Widget | Once on the first field edit or category change. Focus alone does not count. |
-| `form-submitted` | Widget | Each attempt to send an enquiry after form validation and Turnstile verification. |
-| `api-received` | Contact API | The API receives a tracked enquiry POST, before validation. |
-| `email-accepted` | Contact API | Brevo responds with HTTP 201 and the API records `contact.email.accepted`. Inbox delivery remains unknown. |
+### Observability
 
-The widget posts only `{event, correlationId, sequence}` to `integrations.contactusApi.journeyUrl`. Sequence numbers start at 1. Keep field values, categories and verification tokens out of telemetry.
+Use the same service prefix for both Contact API POSTs. For example, with
+the API mounted at `/api/contact`, set the contract’s `data.endpoint` to
+`/api/contact/send/message` and the runtime’s `integrations.contactusApi.journeyUrl`
+to `/api/contact/events/contact`. Without a journey URL, the widget skips
+observability events and tracking IDs.
 
-The enquiry URL carries `correlationId` and `submissionId` as query parameters. An unchanged retry keeps both IDs. Count distinct journey IDs per step for the funnel so retries do not inflate conversion. Without consent, omit both IDs and send no journey events.
+| Event | When the widget posts it |
+| --- | --- |
+| `feature-seen` | Once when the host first dispatches `feature-seen`. |
+| `feature-complete` | The enquiry endpoint returns a 2xx response. |
+| `feature-failed` | The request fails or returns a non-2xx response. |
 
-Joining the five steps requires the enquiry service to associate the supplied
-IDs with its own traces. A service that generates an independent correlation ID
-can still process enquiries, but its receipt and acceptance events cannot be
-joined to the browser journey by that ID.
+Each observability POST contains only `{event, correlationId, sequence}`, starting at sequence 1.
+The enquiry URL carries `correlationId` and `submissionId`. Unchanged retries
+reuse both IDs. Editing an enquiry renews only its submission ID. The Contact API
+owns `api-received` and `email-accepted`. HTTP success cannot confirm inbox delivery.
 
-With the Contact API journey route, filter exported OpenTelemetry span events
-in Grafana by the five names above.
-Group by `contact.journey.origin` and `contact.journey.id` across traces.
-Use `contact.journey.sequence` on browser events for ordering and
-`contact.submission.id` on submission spans to identify retries. Editing an
-enquiry after an attempt gives the next attempt a fresh submission ID.
+### Analytics
+
+Analytics events stay in `window.dataLayer` unless the host forwards them to
+GA4. The widget pushes
+`{event: "form_start", form_id: "contactus"}` once on the first manual edit or
+category change and `{event: "form_submit", form_id: "contactus"}` on each
+valid, verified send attempt. Automatic category selection does not count.
+The widget omits enquiry values, verification tokens and tracking IDs from these
+events. Avoid counting the same interactions through automatic form tracking.

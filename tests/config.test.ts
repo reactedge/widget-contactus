@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {test} from "node:test";
+import {test, type TestContext} from "node:test";
 import {createElement} from "react";
 import {renderToString} from "react-dom/server";
 import {readPreviewConfig, readWidgetConfig} from "../src/bootstrap/config/Config.ts";
@@ -87,6 +87,8 @@ test("contact host listeners route each event once and stop after cleanup", () =
     const cleanup = bindContactEvents(form, () => calls.push("visit"), url => calls.push(url.search));
 
     host.dispatchEvent(new Event("form-seen"));
+    assert.deepEqual(calls, ["?category=quote"]);
+    host.dispatchEvent(new Event("feature-seen"));
     location.search = "?category=sales";
     host.dispatchEvent(new Event("category-seen"));
     location.search = "?category=support";
@@ -95,7 +97,7 @@ test("contact host listeners route each event once and stop after cleanup", () =
     assert.deepEqual(calls, expected);
 
     cleanup();
-    for (const signal of ["form-seen", "category-seen", "category-filled"]) {
+    for (const signal of ["feature-seen", "category-seen", "category-filled"]) {
         host.dispatchEvent(new Event(signal));
     }
     assert.deepEqual(calls, expected);
@@ -114,7 +116,7 @@ test("only browser configuration exposes the optional contact journey URL", () =
     }
 });
 
-test("unsafe or malformed analytics URLs disable tracking without preventing verification", () => {
+test("unsafe or malformed observability URLs disable tracking without preventing verification", () => {
     const invalid = [42, "", "events", "//other.test", "/\\other.test", "file:///test", "https://user:pass@host", "/events?key=1"];
     for (const url of invalid) {
         const {integrations} = readWidgetConfig(contract, withJourney(url), null);
@@ -135,7 +137,9 @@ test("edits after a failed attempt renew only the submission ID even when teleme
     journey.visit();
     journey.edit();
     const first = submit();
+    journey.failed();
     assert.equal(submit(), first);
+    journey.failed();
     journey.edit();
     const next = new URL(submit()).searchParams;
     const original = new URL(first).searchParams;
@@ -143,5 +147,70 @@ test("edits after a failed attempt renew only the submission ID even when teleme
     assert.equal(next.get("correlationId"), original.get("correlationId"));
     assert.notEqual(next.get("submissionId"), original.get("submissionId"));
     assert.equal(next.get("source"), "test");
-    assert.equal(post.mock.callCount(), 5);
+    journey.complete();
+    assert.equal(post.mock.callCount(), 4);
+});
+
+test("both config readers validate independent telemetry switches", () => {
+    for (const key of ["observability", "analytics"]) {
+        for (const invalid of [true, {enabled: "false"}, {enabled: true, extra: 1}]) {
+            const input = {...contract, [key]: invalid};
+            assert.throws(() => readPreviewConfig(input));
+            assert.throws(() => readWidgetConfig(input, runtime, null));
+        }
+    }
+});
+
+test("consent granted during an untracked submission cannot report its result", context => {
+    const post = context.mock.method(globalThis, "fetch", async () => new Response());
+    const journey = createContactJourney("/events");
+    assert.equal(journey.submissionUrl("/send", "https://example.test"), "/send");
+    journey.visit();
+    journey.complete();
+    assert.equal(post.mock.callCount(), 1);
+});
+
+function installDataLayer(context: TestContext, dataLayer: unknown[]) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+    Object.defineProperty(globalThis, "window", {configurable: true, value: {dataLayer}});
+    context.after(() => {
+        if (previous) Object.defineProperty(globalThis, "window", previous);
+        else Reflect.deleteProperty(globalThis, "window");
+    });
+}
+
+test("edits before consent leave the first consented form_start available", context => {
+    const events: unknown[] = [];
+    installDataLayer(context, events);
+    const journey = createContactJourney(undefined, true);
+    journey.edit();
+    assert.deepEqual(events, []);
+
+    journey.visit();
+    journey.edit();
+    journey.visit();
+    journey.edit();
+    assert.deepEqual(events, [{event: "form_start", form_id: "contactus"}]);
+});
+
+test("a throwing analytics tag cannot interrupt an observed enquiry", context => {
+    const dataLayer: unknown[] = [];
+    const push = context.mock.fn(() => { throw new Error("tag unavailable"); });
+    dataLayer.push = push;
+    installDataLayer(context, dataLayer);
+    const events: string[] = [];
+    context.mock.method(globalThis, "fetch", async (_input: unknown, init: RequestInit) => {
+        events.push(JSON.parse(String(init.body)).event);
+        return new Response();
+    });
+
+    const journey = createContactJourney("/events", true);
+    journey.visit();
+    journey.edit();
+    const url = new URL(journey.submissionUrl("/send", "https://form.example.test"));
+    assert.ok(url.searchParams.get("correlationId"));
+    assert.ok(url.searchParams.get("submissionId"));
+    journey.complete();
+    assert.equal(push.mock.callCount(), 2);
+    assert.deepEqual(events, ["feature-seen", "feature-complete"]);
 });
