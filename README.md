@@ -98,11 +98,11 @@ work when tracking is off or unavailable.
 
 ### Observability
 
-Provide a dedicated `integrations.contactusApi.journeyUrl` in the host runtime,
-such as `/events/contact`. Without it the widget omits observation requests
-and tracking IDs. The receiver must accept these events before rollout.
-Older Contact API versions that only accept `form-visited`, `form-started`
-and `form-submitted` will reject them.
+Use the same service prefix for both Contact API POSTs. For example, with
+the API mounted at `/api/contact`, set the contract’s `data.endpoint` to
+`/api/contact/send/message` and the runtime’s `integrations.contactusApi.journeyUrl`
+to `/api/contact/events/contact`. Without a journey URL, the widget skips
+observability events and tracking IDs.
 
 | Event | When the widget posts it |
 | --- | --- |
@@ -110,15 +110,15 @@ and `form-submitted` will reject them.
 | `feature-complete` | The enquiry endpoint returns a 2xx response. |
 | `feature-failed` | The request fails or returns a non-2xx response. |
 
-Each POST contains only `{event, correlationId, sequence}`, starting at sequence 1.
+Each observability POST contains only `{event, correlationId, sequence}`, starting at sequence 1.
 The enquiry URL carries `correlationId` and `submissionId`. Unchanged retries
 reuse both IDs. Editing an enquiry renews only its submission ID. The Contact API
 owns `api-received` and `email-accepted`. HTTP success cannot confirm inbox delivery.
 
 ### Analytics
 
-Enable analytics independently of the journey URL. Configure the host tag
-manager to forward `window.dataLayer` events to GA4. The widget pushes
+Analytics events stay in `window.dataLayer` unless the host forwards them to
+GA4. The widget pushes
 `{event: "form_start", form_id: "contactus"}` once on the first manual edit or
 category change and `{event: "form_submit", form_id: "contactus"}` on each
 valid, verified send attempt. Automatic category selection does not count.

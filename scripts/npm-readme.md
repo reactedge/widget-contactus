@@ -47,11 +47,14 @@ The contract defaults to `"observability": {"enabled": true}` and
 and consented, dispatch `new Event("form-seen")` on the mounted container.
 On withdrawal, reload without the signal.
 
-Observability requires `runtime.integrations.contactusApi.journeyUrl` accepting
-`feature-seen`, `feature-complete` and `feature-failed`. It adds `correlationId`
-and `submissionId` to the enquiry URL. Analytics independently pushes
-`form_start` and `form_submit` with `form_id: "contactus"` to `window.dataLayer`.
-Configure host tags to forward these events to GA4.
+For a Contact API mounted at `/api/contact`, set `data.endpoint` to
+`/api/contact/send/message` and `runtime.integrations.contactusApi.journeyUrl`
+to `/api/contact/events/contact`. Observability adds `correlationId` and
+`submissionId` to the enquiry URL and posts `feature-seen`, `feature-complete`
+and `feature-failed` to the journey URL.
+
+Analytics events `form_start` and `form_submit` carry `form_id: "contactus"`
+and stay in `window.dataLayer` unless the host forwards them to GA4.
 
 ## Server rendering
 
