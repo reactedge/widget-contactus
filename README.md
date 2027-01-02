@@ -85,12 +85,11 @@ for existing contracts.
 }
 ```
 
-Both channels wait for the host to confirm visibility and consent. Dispatch
-`form-seen` on the mounted instance once the interactive form is visible and
-the visitor has consented to the enabled channels.
+Once the form is visible and the visitor consents, dispatch `feature-seen`
+directly on the mounted widget to activate the enabled channels.
 
 ```js
-document.querySelector("contactus-widget").dispatchEvent(new Event("form-seen"));
+document.querySelector("contactus-widget").dispatchEvent(new Event("feature-seen"));
 ```
 
 On withdrawal, reload or remount without sending the signal. Enquiries still
@@ -106,7 +105,7 @@ observability events and tracking IDs.
 
 | Event | When the widget posts it |
 | --- | --- |
-| `feature-seen` | Once on the first `form-seen`. |
+| `feature-seen` | Once when the host first dispatches `feature-seen`. |
 | `feature-complete` | The enquiry endpoint returns a 2xx response. |
 | `feature-failed` | The request fails or returns a non-2xx response. |
 

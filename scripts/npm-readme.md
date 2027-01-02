@@ -43,9 +43,10 @@ must verify tokens server-side. Never include a secret in the frontend.
 ## Observability and analytics
 
 The contract defaults to `"observability": {"enabled": true}` and
-`"analytics": {"enabled": false}`. Set each independently. Once visible
-and consented, dispatch `new Event("form-seen")` on the mounted container.
-On withdrawal, reload without the signal.
+`"analytics": {"enabled": false}`. Set each independently. Once the form is visible
+and the visitor consents to the enabled channels, dispatch the shared
+`new Event("feature-seen")` directly on the mounted container. This one signal
+activates the enabled channels. On withdrawal, reload without the signal.
 
 For a Contact API mounted at `/api/contact`, set `data.endpoint` to
 `/api/contact/send/message` and `runtime.integrations.contactusApi.journeyUrl`

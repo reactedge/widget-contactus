@@ -23,7 +23,7 @@
     "Indicate that the enquiry is being submitted and disable the submit button until the request completes.",
     "Display a confirmation message when the submission endpoint returns a successful response.",
     "Display an error message when the submission fails and allow visitors to retry without losing their entered information.",
-    "Report feature-seen once when form-seen confirms visibility and consent for observability.",
+    "Report feature-seen once when the host confirms visibility and consent for observability.",
     "Send form_start once on the first field edit or category change with analytics enabled.",
     "Send form_submit only for valid, verified attempts with analytics enabled.",
     "Attach correlation and submission IDs only for observability and keep form data out of analytics.",
@@ -36,7 +36,7 @@
   ],
   "signals": {
     "consumes": [
-      "form-seen",
+      "feature-seen",
       "category-seen",
       "category-filled"
     ],

@@ -1,4 +1,4 @@
-import {bindVisit} from "../activity/Model/Observability.ts";
+import {bindVisitEvent} from "../activity/Model/Observability.ts";
 import {WIDGET_ID} from "../bootstrap/config/Config.ts";
 
 export function bindContactEvents(
@@ -13,7 +13,7 @@ export function bindContactEvents(
         if (event.target === host) refreshCategory();
     }
 
-    const unbindVisit = bindVisit(host, "form-seen", onVisit);
+    const unbindVisit = bindVisitEvent(host, onVisit);
     host?.addEventListener("category-seen", handleCategory);
     host?.addEventListener("category-filled", handleCategory);
     refreshCategory();

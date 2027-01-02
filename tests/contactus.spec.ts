@@ -391,8 +391,7 @@ async function openContactJourney(page: Page, options: Options = {}) {
     const form = widget.locator("[data-contact-form]");
     await expect(form).toBeVisible();
     const submit = widget.locator("[data-contact-submit]");
-    // As with ListenIntent, the host sends this signal only after analytics consent.
-    const seen = () => widget.dispatchEvent("form-seen");
+    const seen = () => widget.dispatchEvent("feature-seen");
     return {widget, form, submit, seen, milestones, submissions};
 }
 
@@ -430,7 +429,7 @@ test.describe("Contact form journey", () => {
         journey = await openContactJourney(page);
     });
 
-    test("Report feature-seen once when form-seen confirms visibility and consent for observability.", async () => {
+    test("Report feature-seen once when the host confirms visibility and consent for observability.", async () => {
         await journey.widget.evaluate(host => { host.style.display = "none"; });
         await expect(journey.form).toBeHidden();
         await journey.seen();
@@ -522,7 +521,7 @@ test.describe("Contact form journey", () => {
     });
 
     test("Submit without events or tracking IDs when consent is withheld or both options are off.", async ({page}) => {
-        await journey.form.dispatchEvent("form-seen", {bubbles: true});
+        await journey.form.dispatchEvent("feature-seen", {bubbles: true});
         await sendEnquiry(page, journey);
         await expectAnalytics(page);
         expectUntracked(journey);

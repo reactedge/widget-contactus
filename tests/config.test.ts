@@ -87,6 +87,8 @@ test("contact host listeners route each event once and stop after cleanup", () =
     const cleanup = bindContactEvents(form, () => calls.push("visit"), url => calls.push(url.search));
 
     host.dispatchEvent(new Event("form-seen"));
+    assert.deepEqual(calls, ["?category=quote"]);
+    host.dispatchEvent(new Event("feature-seen"));
     location.search = "?category=sales";
     host.dispatchEvent(new Event("category-seen"));
     location.search = "?category=support";
@@ -95,7 +97,7 @@ test("contact host listeners route each event once and stop after cleanup", () =
     assert.deepEqual(calls, expected);
 
     cleanup();
-    for (const signal of ["form-seen", "category-seen", "category-filled"]) {
+    for (const signal of ["feature-seen", "category-seen", "category-filled"]) {
         host.dispatchEvent(new Event(signal));
     }
     assert.deepEqual(calls, expected);
