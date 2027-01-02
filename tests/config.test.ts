@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {test} from "node:test";
+import {test, type TestContext} from "node:test";
 import {createElement} from "react";
 import {renderToString} from "react-dom/server";
 import {readPreviewConfig, readWidgetConfig} from "../src/bootstrap/config/Config.ts";
@@ -166,4 +166,49 @@ test("consent granted during an untracked submission cannot report its result", 
     journey.visit();
     journey.complete();
     assert.equal(post.mock.callCount(), 1);
+});
+
+function installDataLayer(context: TestContext, dataLayer: unknown[]) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+    Object.defineProperty(globalThis, "window", {configurable: true, value: {dataLayer}});
+    context.after(() => {
+        if (previous) Object.defineProperty(globalThis, "window", previous);
+        else Reflect.deleteProperty(globalThis, "window");
+    });
+}
+
+test("edits before consent leave the first consented form_start available", context => {
+    const events: unknown[] = [];
+    installDataLayer(context, events);
+    const journey = createContactJourney(undefined, true);
+    journey.edit();
+    assert.deepEqual(events, []);
+
+    journey.visit();
+    journey.edit();
+    journey.visit();
+    journey.edit();
+    assert.deepEqual(events, [{event: "form_start", form_id: "contactus"}]);
+});
+
+test("a throwing analytics tag cannot interrupt an observed enquiry", context => {
+    const dataLayer: unknown[] = [];
+    const push = context.mock.fn(() => { throw new Error("tag unavailable"); });
+    dataLayer.push = push;
+    installDataLayer(context, dataLayer);
+    const events: string[] = [];
+    context.mock.method(globalThis, "fetch", async (_input: unknown, init: RequestInit) => {
+        events.push(JSON.parse(String(init.body)).event);
+        return new Response();
+    });
+
+    const journey = createContactJourney("/events", true);
+    journey.visit();
+    journey.edit();
+    const url = new URL(journey.submissionUrl("/send", "https://form.example.test"));
+    assert.ok(url.searchParams.get("correlationId"));
+    assert.ok(url.searchParams.get("submissionId"));
+    journey.complete();
+    assert.equal(push.mock.callCount(), 2);
+    assert.deepEqual(events, ["feature-seen", "feature-complete"]);
 });

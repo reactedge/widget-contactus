@@ -1,37 +1,24 @@
+import {createAnalytics} from "../../activity/Model/Analytics.ts";
 import {createObservability} from "../../activity/Model/Observability.ts";
 import {WIDGET_ID} from "../../bootstrap/config/Config.ts";
 
-type FormEvent = {event: "form_start" | "form_submit"; form_id: string};
-
-function publish(event: FormEvent["event"]) {
-    try {
-        const host = window as Window & {dataLayer?: FormEvent[]};
-        (host.dataLayer ??= []).push({event, form_id: WIDGET_ID});
-    } catch {
-        // A broken host tag must never interrupt editing or submission.
-    }
-}
-
 export function createContactJourney(journeyUrl: string | undefined, analyticsEnabled = false) {
-    const observability = createObservability(journeyUrl);
-    let analyticsActive = false;
-    let started = false;
+    const observability = createObservability(journeyUrl, "submissionId");
+    const analytics = createAnalytics(analyticsEnabled, {form_id: WIDGET_ID});
 
     function visit() {
         observability.visit();
-        analyticsActive = analyticsEnabled;
+        analytics.visit();
     }
 
     function edit() {
-        observability.resetSubmission();
-        if (!analyticsActive || started) return;
-        started = true;
-        publish("form_start");
+        observability.resetOperation();
+        analytics.publishOnce("form_start");
     }
 
     function submissionUrl(endpoint: string, base: string) {
-        if (analyticsActive) publish("form_submit");
-        return observability.submissionUrl(endpoint, base);
+        analytics.publish("form_submit");
+        return observability.prepareRequest(endpoint, base);
     }
 
     return {visit, edit, submissionUrl, complete: observability.complete, failed: observability.failed};
