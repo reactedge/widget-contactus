@@ -40,18 +40,18 @@ Use the adapter ContactUs component for the Turnstile target and pass the
 Cloudflare site key through the existing runtime. The host contact service
 must verify tokens server-side. Never include a secret in the frontend.
 
-## Optional contact journey
+## Observability and analytics
 
-Leave `runtime.integrations.contactusApi` unset for an enquiry-only service.
-To collect browser events, provide `runtime.integrations.contactusApi.journeyUrl`
-for a receiver that accepts contact milestones. ListenIntent's game endpoint
-only accepts game events. When the form is visible and the visitor consents
-to analytics, dispatch `new Event("form-seen")` on the mounted container.
+The contract defaults to `"observability": {"enabled": true}` and
+`"analytics": {"enabled": false}`. Set each independently. Once visible
+and consented, dispatch `new Event("form-seen")` on the mounted container.
 On withdrawal, reload without the signal.
 
-The widget posts `{event, correlationId, sequence}` to the journey URL and adds
-`correlationId` and `submissionId` to the enquiry URL. The enquiry body stays
-unchanged. A failed analytics request never triggers a second enquiry.
+Observability requires `runtime.integrations.contactusApi.journeyUrl` accepting
+`feature-seen`, `feature-complete` and `feature-failed`. It adds `correlationId`
+and `submissionId` to the enquiry URL. Analytics independently pushes
+`form_start` and `form_submit` with `form_id: "contactus"` to `window.dataLayer`.
+Configure host tags to forward these events to GA4.
 
 ## Server rendering
 

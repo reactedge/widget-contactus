@@ -1,4 +1,6 @@
 {
+  "observability": {"enabled": true},
+  "analytics": {"enabled": false},
   "data": {
     "title": "Contact us",
     "intro": "Got a question about or business? Our friendly team is here to help. Reach out today—we’ll reply within one business day.",

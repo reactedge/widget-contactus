@@ -21,7 +21,10 @@ export function readWidgetConfig(
     try {
         const widget = parseConfig(contract);
         const {integrations} = parseRuntimeConfig(runtime);
-        const resolved = Object.freeze({...widget, integrations});
+        const resolved = Object.freeze({
+            ...widget,
+            integrations: widget.observability.enabled ? integrations : {cloudflare: integrations.cloudflare},
+        });
         activity?.log("bootstrap", "Config resolved", {resolved, bootstrap});
         return resolved;
     } catch (error) {

@@ -34,7 +34,11 @@ export const WidgetIntegrationsSchema = z.object({
     requires: z.array(IntegrationNameSchema).min(1)
 }).strict();
 
+const TrackingOption = z.object({enabled: z.boolean()}).strict();
+
 export const WidgetConfigSchema = z.object({
+    observability: TrackingOption.default({enabled: true}),
+    analytics: TrackingOption.default({enabled: false}),
     data: WidgetDataConfigSchema,
 
     integration: WidgetIntegrationsSchema,

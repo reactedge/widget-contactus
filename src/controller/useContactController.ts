@@ -1,5 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
-import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
+import type {ResolvedWidgetConfig} from "../bootstrap/config/Config.ts";
 import {createContactJourney} from "../state/ContactJourney/contactJourney.ts";
 import {useCategoryModel} from "../hooks/useCategoryModel.ts";
 import {bindContactEvents} from "../model/contactEventBinding.ts";
@@ -8,16 +8,15 @@ import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 
 type ControllerStatus = "idle" | "loading" | "success" | "error";
 
-export function useContactController(
-    {endpoint, fields, categories}: WidgetViewConfig["data"],
-    journeyUrl: string | undefined,
-) {
+export function useContactController({data, integrations, analytics}: ResolvedWidgetConfig) {
+    const {endpoint, fields, categories} = data;
+    const journeyUrl = integrations.contactusApi?.journeyUrl;
     const [values, setValues] = useState<Record<string, string>>(
         () => buildInitialValues(fields)
     );
     const {value: category, select, suggest} = useCategoryModel(categories);
     const activity = useActivityContext();
-    const journey = useMemo(() => createContactJourney(journeyUrl), [journeyUrl]);
+    const journey = useMemo(() => createContactJourney(journeyUrl, analytics.enabled), [journeyUrl, analytics.enabled]);
     const [status, setStatus] = useState<ControllerStatus>("idle");
 
     const formRef = useCallback((form: HTMLFormElement | null) => {
@@ -56,8 +55,10 @@ export function useContactController(
 
             if (!res.ok) throw new Error("Enquiry submission failed");
 
+            journey.complete();
             setStatus("success");
         } catch {
+            journey.failed();
             activity.log('submit', 'API error', null , 'error');
             setStatus("error");
         }

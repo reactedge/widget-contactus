@@ -1,52 +1,38 @@
-type Milestone = "form-visited" | "form-started" | "form-submitted";
-type JourneyEvent = {event: Milestone; correlationId: string; sequence: number};
+import {createObservability} from "../../activity/Model/Observability.ts";
+import {WIDGET_ID} from "../../bootstrap/config/Config.ts";
 
-async function sendEvent(url: string, event: JourneyEvent) {
-    await fetch(url, {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(event),
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        keepalive: true,
-    });
+type FormEvent = {event: "form_start" | "form_submit"; form_id: string};
+
+function publish(event: FormEvent["event"]) {
+    try {
+        const host = window as Window & {dataLayer?: FormEvent[]};
+        (host.dataLayer ??= []).push({event, form_id: WIDGET_ID});
+    } catch {
+        // A broken host tag must never interrupt editing or submission.
+    }
 }
 
-export function createContactJourney(journeyUrl: string | undefined) {
-    let correlationId: string | undefined;
-    let submissionId: string | undefined;
-    let sequence = 0;
+export function createContactJourney(journeyUrl: string | undefined, analyticsEnabled = false) {
+    const observability = createObservability(journeyUrl);
+    let analyticsActive = false;
     let started = false;
 
-    function report(event: Milestone) {
-        if (!journeyUrl || !correlationId) return;
-        void sendEvent(journeyUrl, {event, correlationId, sequence: ++sequence}).catch(() => {
-            // Analytics outages must never block or retry the enquiry.
-        });
-    }
-
     function visit() {
-        if (!journeyUrl || correlationId) return;
-        correlationId = globalThis.crypto?.randomUUID?.();
-        report("form-visited");
+        observability.visit();
+        analyticsActive = analyticsEnabled;
     }
 
     function edit() {
-        submissionId = undefined;
-        if (!correlationId || started) return;
+        observability.resetSubmission();
+        if (!analyticsActive || started) return;
         started = true;
-        report("form-started");
+        publish("form_start");
     }
 
     function submissionUrl(endpoint: string, base: string) {
-        if (!correlationId) return endpoint;
-        const url = new URL(endpoint, base);
-        submissionId ??= crypto.randomUUID();
-        url.searchParams.set("correlationId", correlationId);
-        url.searchParams.set("submissionId", submissionId);
-        report("form-submitted");
-        return url.href;
+        if (analyticsActive) publish("form_submit");
+        return observability.submissionUrl(endpoint, base);
     }
 
-    return {visit, edit, submissionUrl};
+    return {visit, edit, submissionUrl, complete: observability.complete, failed: observability.failed};
 }

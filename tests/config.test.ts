@@ -114,7 +114,7 @@ test("only browser configuration exposes the optional contact journey URL", () =
     }
 });
 
-test("unsafe or malformed analytics URLs disable tracking without preventing verification", () => {
+test("unsafe or malformed observability URLs disable tracking without preventing verification", () => {
     const invalid = [42, "", "events", "//other.test", "/\\other.test", "file:///test", "https://user:pass@host", "/events?key=1"];
     for (const url of invalid) {
         const {integrations} = readWidgetConfig(contract, withJourney(url), null);
@@ -135,7 +135,9 @@ test("edits after a failed attempt renew only the submission ID even when teleme
     journey.visit();
     journey.edit();
     const first = submit();
+    journey.failed();
     assert.equal(submit(), first);
+    journey.failed();
     journey.edit();
     const next = new URL(submit()).searchParams;
     const original = new URL(first).searchParams;
@@ -143,5 +145,25 @@ test("edits after a failed attempt renew only the submission ID even when teleme
     assert.equal(next.get("correlationId"), original.get("correlationId"));
     assert.notEqual(next.get("submissionId"), original.get("submissionId"));
     assert.equal(next.get("source"), "test");
-    assert.equal(post.mock.callCount(), 5);
+    journey.complete();
+    assert.equal(post.mock.callCount(), 4);
+});
+
+test("both config readers validate independent telemetry switches", () => {
+    for (const key of ["observability", "analytics"]) {
+        for (const invalid of [true, {enabled: "false"}, {enabled: true, extra: 1}]) {
+            const input = {...contract, [key]: invalid};
+            assert.throws(() => readPreviewConfig(input));
+            assert.throws(() => readWidgetConfig(input, runtime, null));
+        }
+    }
+});
+
+test("consent granted during an untracked submission cannot report its result", context => {
+    const post = context.mock.method(globalThis, "fetch", async () => new Response());
+    const journey = createContactJourney("/events");
+    assert.equal(journey.submissionUrl("/send", "https://example.test"), "/send");
+    journey.visit();
+    journey.complete();
+    assert.equal(post.mock.callCount(), 1);
 });
